@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Administração · Bag Security</title>
+<meta name="theme-color" content="#0A2F16">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icone-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BS Admin">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --noite:#0A2F16;
+  --painel:#103C1E;
+  --painel2:#164A26;
+  --linha:#1E5C30;
+  --verde:#14582A;
+  --lima:#7AC423;
+  --lima-escuro:#66A81A;
+  --tinta:#EAF4E6;
+  --suave:#8FAE92;
+  --ambar:#F0A92E;
+  --vermelho:#E05A47;
+  --alto:env(safe-area-inset-top,0px);
+  --baixo:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;height:100%}
+body{
+  background:var(--noite);color:var(--tinta);
+  font-family:'Public Sans',system-ui,sans-serif;font-size:15px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+  overscroll-behavior-y:none;
+}
+h1,h2,h3{font-family:Outfit,sans-serif;letter-spacing:-.02em;margin:0}
+.mono{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
+
+/* ============================================================
+   ESTRUTURA
+   ============================================================ */
+
+.topo{
+  position:sticky;top:0;z-index:40;background:rgba(10,47,22,.94);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--linha);
+  padding:calc(11px + var(--alto)) 16px 11px;
+  display:flex;align-items:center;gap:12px;
+}
+.topo .nome{font-family:Outfit;font-weight:800;font-size:16.5px;display:flex;
+  align-items:center;gap:8px;white-space:nowrap;min-width:0}
+.topo .nome em{font-style:normal;color:var(--lima);font-weight:600}
+.topo .direita{margin-left:auto;display:flex;align-items:center;gap:8px}
+
+.quem{font-size:12.5px;color:var(--suave);text-align:right;line-height:1.3;
+  max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.quem b{display:block;color:var(--tinta);font-weight:600;font-size:13px;
+  overflow:hidden;text-overflow:ellipsis}
+
+.icone-btn{
+  background:var(--painel);border:1px solid var(--linha);color:var(--tinta);
+  width:38px;height:38px;border-radius:9px;display:grid;place-items:center;
+  cursor:pointer;flex:none;
+}
+.icone-btn:hover{background:var(--painel2)}
+.icone-btn:focus-visible{outline:2px solid var(--lima);outline-offset:2px}
+
+main{padding:16px 16px calc(84px + var(--baixo));max-width:1180px;margin:0 auto}
+
+/* ---------- separadores, em baixo no telemóvel ---------- */
+.abas{
+  position:fixed;left:0;right:0;bottom:0;z-index:40;
+  background:rgba(10,47,22,.96);backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);border-top:1px solid var(--linha);
+  display:flex;padding:6px 8px calc(6px + var(--baixo));
+}
+.abas button{
+  flex:1;background:none;border:none;color:var(--suave);cursor:pointer;
+  padding:8px 4px;border-radius:9px;font:inherit;font-size:11.5px;
+  display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px;
+}
+.abas button svg{width:21px;height:21px}
+.abas button.activa{color:var(--lima);background:rgba(122,196,35,.1)}
+/* O selo encosta ao ícone. No telemóvel o ícone está por cima
+   do texto; no computador está ao lado, e por isso o selo muda
+   de sítio em vez de se sobrepor à palavra. */
+.abas button{position:relative}
+.abas .selo{
+  position:absolute;top:4px;left:50%;margin-left:4px;background:var(--ambar);
+  color:#3A2600;border-radius:9px;font-size:10px;font-weight:700;padding:1px 5px;
+  font-family:'JetBrains Mono',monospace;line-height:1.4;
+}
+
+/* ============================================================
+   NÚMEROS DO TOPO
+   ============================================================ */
+
+.numeros{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:18px}
+.caixa{
+  background:var(--painel);border:1px solid var(--linha);
+  border-radius:12px;padding:14px 15px;
+}
+.caixa .rotulo{font-size:12.5px;color:var(--suave);margin-bottom:3px}
+.caixa .valor{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:23px;line-height:1.15}
+.caixa .nota{font-size:12px;color:var(--suave);margin-top:3px}
+.caixa.atencao{border-color:rgba(240,169,46,.5);background:rgba(240,169,46,.07)}
+.caixa.atencao .valor{color:var(--ambar)}
+.caixa.mau{border-color:rgba(224,90,71,.5);background:rgba(224,90,71,.07)}
+.caixa.mau .valor{color:var(--vermelho)}
+
+/* ============================================================
+   O FECHO COMO MEDIDOR
+
+   Dentes fechados é o espaço ocupado; a parte aberta é o que
+   sobra. O puxador fica onde a conta vai.
+   ============================================================ */
+
+.medidor{height:14px;position:relative;margin:9px 0 0;border-radius:7px;overflow:hidden;
+  background:#0A2410}
+.medidor .cheio{position:absolute;left:0;top:0;bottom:0;background:
+  repeating-linear-gradient(90deg,
+    var(--lima) 0 5px, transparent 5px 7px, var(--lima-escuro) 7px 12px, transparent 12px 14px);
+  background-color:rgba(122,196,35,.22);}
+.medidor.apertado .cheio{background:
+  repeating-linear-gradient(90deg,
+    var(--ambar) 0 5px, transparent 5px 7px, #C98A20 7px 12px, transparent 12px 14px);
+  background-color:rgba(240,169,46,.2)}
+.medidor.cheio-demais .cheio{background:
+  repeating-linear-gradient(90deg,
+    var(--vermelho) 0 5px, transparent 5px 7px, #B8402F 7px 12px, transparent 12px 14px);
+  background-color:rgba(224,90,71,.2)}
+.medidor .puxa{position:absolute;top:1px;width:4px;height:12px;border-radius:2px;
+  background:var(--tinta);box-shadow:0 0 0 2px rgba(10,47,22,.75)}
+
+/* ============================================================
+   PROCURA E LISTA
+   ============================================================ */
+
+.procura{position:relative;margin-bottom:14px}
+.procura input{
+  width:100%;background:var(--painel);border:1px solid var(--linha);
+  color:var(--tinta);border-radius:11px;padding:12px 14px 12px 42px;
+  font:inherit;font-size:15.5px;min-height:46px;
+}
+.procura input:focus{outline:none;border-color:var(--lima)}
+.procura input:focus-visible{outline:2px solid var(--lima);outline-offset:1px}
+.procura svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);
+  width:18px;height:18px;color:var(--suave);pointer-events:none}
+
+.conta{
+  background:var(--painel);border:1px solid var(--linha);border-radius:12px;
+  padding:13px 15px;margin-bottom:9px;cursor:pointer;
+  transition:border-color .14s,background .14s;
+}
+.conta:hover{border-color:#2A7A40;background:var(--painel2)}
+.conta:focus-visible{outline:2px solid var(--lima);outline-offset:2px}
+.conta .cabeca{display:flex;align-items:baseline;gap:9px}
+.conta .cabeca b{font-weight:600;font-size:15.5px}
+.conta .email{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--suave);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conta .fila{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:7px;
+  font-size:12.5px;color:var(--suave)}
+
+.etiqueta{
+  display:inline-flex;align-items:center;gap:5px;border-radius:100px;
+  padding:2px 9px;font-size:11.5px;font-weight:600;white-space:nowrap;
+}
+.etiqueta.plano{background:rgba(122,196,35,.15);color:var(--lima)}
+.etiqueta.fora{background:rgba(224,90,71,.16);color:var(--vermelho)}
+.etiqueta.expirado{background:rgba(240,169,46,.16);color:var(--ambar)}
+.etiqueta.mandao{background:rgba(234,244,230,.14);color:var(--tinta)}
+
+.vazio{text-align:center;color:var(--suave);padding:46px 20px;font-size:15px}
+.vazio svg{width:38px;height:38px;opacity:.45;margin-bottom:12px}
+
+/* ============================================================
+   FICHA DA CONTA
+   ============================================================ */
+
+.fundo{
+  position:fixed;inset:0;background:rgba(3,18,8,.72);z-index:50;
+  display:none;align-items:flex-end;justify-content:center;
+  backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+}
+.fundo.aberto{display:flex}
+.ficha{
+  background:var(--noite);border:1px solid var(--linha);
+  border-radius:18px 18px 0 0;width:100%;max-width:620px;
+  max-height:92vh;overflow-y:auto;overscroll-behavior:contain;
+  padding:0 0 calc(22px + var(--baixo));
+}
+.ficha .pega{width:40px;height:4px;background:var(--linha);border-radius:3px;margin:9px auto 0}
+.ficha .cabeca{padding:14px 20px 16px;border-bottom:1px solid var(--linha);
+  position:sticky;top:0;background:var(--noite);z-index:2}
+.ficha .cabeca h2{font-size:19px}
+.ficha .cabeca .email{font-family:'JetBrains Mono',monospace;font-size:12.5px;
+  color:var(--suave);margin-top:3px;word-break:break-all}
+.ficha .corpo{padding:18px 20px}
+
+.bloco{margin-bottom:22px}
+.bloco h3{font-size:13.5px;color:var(--suave);font-weight:600;margin-bottom:9px}
+
+.par{display:flex;justify-content:space-between;gap:14px;padding:7px 0;font-size:14.5px;
+  border-bottom:1px solid rgba(30,92,48,.45)}
+.par:last-child{border-bottom:none}
+.par span{color:var(--suave)}
+.par b{font-family:'JetBrains Mono',monospace;font-weight:500;text-align:right}
+
+.accoes{display:flex;gap:9px;flex-wrap:wrap}
+.btn{
+  background:var(--painel);border:1px solid var(--linha);color:var(--tinta);
+  font:inherit;font-size:14.5px;font-weight:500;padding:11px 16px;border-radius:10px;
+  cursor:pointer;min-height:44px;display:inline-flex;align-items:center;gap:7px;
+}
+.btn:hover:not(:disabled){background:var(--painel2);border-color:#2A7A40}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--lima);outline-offset:2px}
+.btn.forte{background:var(--lima);border-color:var(--lima);color:#0A2F16;font-weight:600}
+.btn.forte:hover:not(:disabled){background:var(--lima-escuro);border-color:var(--lima-escuro)}
+.btn.perigo{color:var(--vermelho);border-color:rgba(224,90,71,.4)}
+.btn.perigo:hover:not(:disabled){background:rgba(224,90,71,.12)}
+.btn.largo{width:100%;justify-content:center}
+
+.linha-campos{display:flex;gap:9px;align-items:flex-end;flex-wrap:wrap}
+.campo{flex:1;min-width:120px}
+.campo label{display:block;font-size:12.5px;color:var(--suave);margin-bottom:5px}
+.campo select,.campo input{
+  width:100%;background:var(--painel);border:1px solid var(--linha);color:var(--tinta);
+  border-radius:9px;padding:10px 11px;font:inherit;font-size:15px;min-height:44px;
+}
+.campo select:focus,.campo input:focus{outline:none;border-color:var(--lima)}
+.campo select:focus-visible,.campo input:focus-visible{outline:2px solid var(--lima);outline-offset:1px}
+
+.registo{font-size:13.5px;color:var(--suave);padding:7px 0;border-bottom:1px solid rgba(30,92,48,.45)}
+.registo:last-child{border-bottom:none}
+.registo b{color:var(--tinta);font-weight:600}
+.registo time{font-family:'JetBrains Mono',monospace;font-size:11.5px;opacity:.8;display:block}
+
+/* ============================================================
+   RECADOS
+   ============================================================ */
+
+.aviso{
+  position:fixed;left:50%;bottom:calc(76px + var(--baixo));transform:translateX(-50%) translateY(14px);
+  background:var(--painel2);border:1px solid var(--linha);color:var(--tinta);
+  padding:12px 17px;border-radius:11px;font-size:14.5px;z-index:70;
+  opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;
+  max-width:calc(100vw - 32px);box-shadow:0 10px 30px -10px rgba(0,0,0,.6);
+}
+.aviso.mostra{opacity:1;transform:translateX(-50%) translateY(0)}
+.aviso.bom{border-color:var(--lima)}
+.aviso.mau{border-color:var(--vermelho)}
+
+.instalar{
+  display:none;background:rgba(122,196,35,.1);border:1px solid rgba(122,196,35,.35);
+  border-radius:12px;padding:13px 15px;margin-bottom:16px;
+  align-items:center;gap:13px;font-size:14px;
+}
+.instalar.mostra{display:flex}
+.instalar p{margin:0;flex:1;color:var(--tinta)}
+.instalar small{display:block;color:var(--suave);font-size:12.5px}
+
+/* ============================================================
+   ECRÃS
+   ============================================================ */
+
+.pagina{display:none}
+.pagina.activa{display:block}
+
+.carregando{text-align:center;padding:40px;color:var(--suave)}
+
+@media (max-width:520px){
+  .topo .nome em{display:none}
+  .topo{gap:8px;padding-left:13px;padding-right:13px}
+  .quem{max-width:112px;font-size:11.5px}
+  .quem b{font-size:12px}
+}
+
+@media (min-width:720px){
+  .quem{max-width:260px}
+  /* Em linha, o selo é mais um item da fila — não precisa de
+     flutuar, e assim nunca monta em cima da palavra. */
+  .abas .selo{position:static;transform:none;margin-left:2px}
+  .numeros{grid-template-columns:repeat(4,1fr)}
+  .fundo{align-items:center;padding:20px}
+  .ficha{border-radius:16px;max-height:86vh}
+  .abas{position:sticky;top:0;bottom:auto;border-top:none;border-bottom:1px solid var(--linha);
+    max-width:1180px;margin:0 auto;padding:8px;border-radius:0}
+  .abas button{flex:none;flex-direction:row;font-size:14px;padding:9px 16px;min-height:42px}
+  main{padding-bottom:40px}
+  .aviso{bottom:24px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="topo">
+  <div class="nome">
+    <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M7 11a9 9 0 0 1 18 0v3H7z" fill="none" stroke="#7AC423" stroke-width="2.6"/>
+      <rect x="4" y="13" width="24" height="16" rx="3" fill="#7AC423"/>
+      <rect x="14.6" y="13" width="2.8" height="16" fill="#0A2F16"/>
+    </svg>
+    Bag Security <em>Administração</em>
+  </div>
+  <div class="direita">
+    <div class="quem" id="quem"></div>
+    <button class="icone-btn" id="b-recarregar" aria-label="Recarregar">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<nav class="abas" role="tablist">
+  <button data-pag="contas" class="activa" role="tab">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M16 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+      <path d="M22 20v-2a4 4 0 0 0-3-3.9"/>
+    </svg>Contas</button>
+  <button data-pag="pagamentos" role="tab">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>
+    </svg>Pagamentos<span class="selo" id="selo-pag" hidden></span></button>
+  <button data-pag="registo" role="tab">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M4 4h16v16H4zM8 9h8M8 13h8M8 17h5"/>
+    </svg>Registo</button>
+</nav>
+
+<main>
+  <div class="instalar" id="instalar">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7AC423"
+         stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/>
+    </svg>
+    <p>Instale no telemóvel<small>Fica como aplicação, sem passar pelo browser.</small></p>
+    <button class="btn forte" id="b-instalar">Instalar</button>
+  </div>
+
+  <!-- ========== contas ========== -->
+  <section class="pagina activa" id="pag-contas">
+    <div class="numeros" id="numeros"></div>
+    <div class="procura">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.2-4.2"/>
+      </svg>
+      <input type="search" id="busca" placeholder="Procurar por nome ou email" autocomplete="off">
+    </div>
+    <div id="lista-contas"><div class="carregando">A carregar…</div></div>
+  </section>
+
+  <!-- ========== pagamentos ========== -->
+  <section class="pagina" id="pag-pagamentos">
+    <div class="linha-campos" style="margin-bottom:14px">
+      <div class="campo">
+        <label for="filtro-pag">Mostrar</label>
+        <select id="filtro-pag">
+          <option value="">Todos</option>
+          <option value="pago">Pagos</option>
+          <option value="pendente">Pendentes</option>
+          <option value="suspeito">Suspeitos</option>
+          <option value="falhou">Falhados</option>
+        </select>
+      </div>
+    </div>
+    <div id="lista-pagamentos"><div class="carregando">A carregar…</div></div>
+  </section>
+
+  <!-- ========== registo ========== -->
+  <section class="pagina" id="pag-registo">
+    <div id="lista-registo"><div class="carregando">A carregar…</div></div>
+  </section>
+</main>
+
+<div class="fundo" id="fundo"><div class="ficha" id="ficha"></div></div>
+<div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+'use strict';
+
+/* ============================================================
+   CONFIGURAÇÃO — editar só estas linhas
+   ============================================================ */
+
+var CFG = {
+  API:   'https://bagsecurity-proxy.onrender.com',
+  LOGIN: '../login.html'
+};
+
+var GUARDA = 'bs_sessao';
+function $(id) { return document.getElementById(id); }
+
+var estado = { contas: [], planos: [], resumo: null, conta: null, busca: '' };
+
+/* ============================================================
+   SESSÃO
+   ============================================================ */
+
+function sessao() {
+  try { return JSON.parse(localStorage.getItem(GUARDA) || 'null'); }
+  catch (e) { return null; }
+}
+
+function paraLogin() { window.location.href = CFG.LOGIN; }
+
+async function api(rota, corpo) {
+  var s = sessao();
+  if (!s || !s.access_token) { paraLogin(); throw new Error('sem sessao'); }
+
+  var resposta = await fetch(CFG.API + rota, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + s.access_token
+    },
+    body: JSON.stringify(corpo || {})
+  });
+
+  var dados = {};
+  try { dados = await resposta.json(); } catch (e) {}
+
+  /* Sessão caducada: voltar ao login em vez de mostrar um erro
+     que a pessoa não sabe o que fazer com ele. */
+  if (resposta.status === 401) {
+    try { localStorage.removeItem(GUARDA); } catch (e) {}
+    paraLogin();
+    throw new Error('sessao expirada');
+  }
+  if (!resposta.ok) throw new Error(dados.erro || ('erro ' + resposta.status));
+  return dados;
+}
+
+/* ============================================================
+   RECADOS
+   ============================================================ */
+
+var temporizador = null;
+function avisar(texto, tipo) {
+  var a = $('aviso');
+  a.textContent = texto;
+  a.className = 'aviso mostra ' + (tipo || '');
+  clearTimeout(temporizador);
+  temporizador = setTimeout(function () { a.className = 'aviso ' + (tipo || ''); }, 3600);
+}
+
+/* ============================================================
+   FORMATAR
+   ============================================================ */
+
+function bytes(n) {
+  n = Number(n) || 0;
+  if (n >= 1024 * 1024 * 1024) return (Math.round(n / 1073741824 * 10) / 10) + ' GB';
+  if (n >= 1048576) return Math.round(n / 1048576) + ' MB';
+  if (n >= 1024) return Math.round(n / 1024) + ' KB';
+  return n + ' B';
+}
+function mzn(n) { return new Intl.NumberFormat('pt-PT').format(Number(n) || 0) + ' MZN'; }
+function dia(d) {
+  if (!d) return '—';
+  var x = new Date(d);
+  return x.toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+function quando(d) {
+  if (!d) return '';
+  var x = new Date(d);
+  return x.toLocaleDateString('pt-PT', { day: '2-digit', month: 'short' }) + ' · ' +
+         x.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
+}
+function esc(v) {
+  return String(v == null ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/* O medidor é um fecho: os dentes fechados são o espaço ocupado,
+   e o puxador marca onde a conta vai. */
+function medidor(percentagem) {
+  var p = Math.max(0, Math.min(100, Number(percentagem) || 0));
+  var classe = p >= 100 ? 'cheio-demais' : (p >= 85 ? 'apertado' : '');
+  return '<div class="medidor ' + classe + '">' +
+    '<div class="cheio" style="width:' + p + '%"></div>' +
+    '<div class="puxa" style="left:calc(' + p + '% - 2px)"></div></div>';
+}
+
+/* ============================================================
+   NÚMEROS DO TOPO
+   ============================================================ */
+
+function desenharNumeros() {
+  var r = estado.resumo;
+  if (!r) return;
+
+  var caixas = [
+    { rotulo: 'Contas', valor: r.contas,
+      nota: r.contas - r.contasActivas > 0 ? (r.contas - r.contasActivas) + ' desactivadas' : 'todas activas' },
+    { rotulo: 'Ficheiros', valor: r.ficheiros,
+      nota: r.naLixeira + ' na lixeira' },
+    { rotulo: 'Espaço usado', valor: r.usadoLegivel,
+      nota: 'de ' + r.dadoLegivel + ' dados' },
+    { rotulo: 'Este mês', valor: mzn(r.pagosMes),
+      nota: mzn(r.pagosTotal) + ' ao todo' }
+  ];
+
+  if (r.suspeitos > 0) {
+    caixas.push({ rotulo: 'Pagamentos suspeitos', valor: r.suspeitos,
+      nota: 'o valor não bateu certo', classe: 'mau' });
+  }
+  if (r.pendentes > 0) {
+    caixas.push({ rotulo: 'Por confirmar', valor: r.pendentes,
+      nota: 'à espera do aviso', classe: 'atencao' });
+  }
+  if (r.aExpirar > 0) {
+    caixas.push({ rotulo: 'Planos a acabar', valor: r.aExpirar,
+      nota: 'nos próximos 7 dias', classe: 'atencao' });
+  }
+
+  $('numeros').innerHTML = caixas.map(function (c) {
+    return '<div class="caixa ' + (c.classe || '') + '">' +
+      '<div class="rotulo">' + esc(c.rotulo) + '</div>' +
+      '<div class="valor">' + esc(c.valor) + '</div>' +
+      '<div class="nota">' + esc(c.nota) + '</div></div>';
+  }).join('');
+
+  var selo = $('selo-pag');
+  var porVer = (r.suspeitos || 0) + (r.pendentes || 0);
+  selo.hidden = !porVer;
+  selo.textContent = porVer;
+}
+
+/* ============================================================
+   CONTAS
+   ============================================================ */
+
+function desenharContas() {
+  var alvo = $('lista-contas');
+
+  if (!estado.contas.length) {
+    alvo.innerHTML = '<div class="vazio">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">' +
+      '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.2-4.2"/></svg>' +
+      '<div>' + (estado.busca ? 'Nenhuma conta com esse nome ou email.' : 'Ainda não há contas.') +
+      '</div></div>';
+    return;
+  }
+
+  alvo.innerHTML = estado.contas.map(function (c) {
+    var etiquetas = '';
+    if (!c.activa) etiquetas += '<span class="etiqueta fora">desactivada</span>';
+    if (c.admin) etiquetas += '<span class="etiqueta mandao">administração</span>';
+    if (c.expirado) etiquetas += '<span class="etiqueta expirado">plano expirado</span>';
+    else etiquetas += '<span class="etiqueta plano">' + esc(c.plano) + '</span>';
+
+    return '<article class="conta" tabindex="0" data-conta="' + esc(c.id) + '">' +
+      '<div class="cabeca"><b>' + esc(c.nome || 'Sem nome') + '</b></div>' +
+      '<div class="email">' + esc(c.email) + '</div>' +
+      medidor(c.percentagem) +
+      '<div class="fila">' + etiquetas +
+        '<span class="mono">' + esc(c.usadoLegivel) + ' / ' + esc(c.quotaLegivel) + '</span>' +
+        '<span>' + c.ficheiros + ' ficheiro' + (c.ficheiros === 1 ? '' : 's') + '</span>' +
+      '</div></article>';
+  }).join('');
+}
+
+async function carregarContas() {
+  try {
+    var d = await api('/admin-contas', { busca: estado.busca, porPagina: 100 });
+    estado.contas = d.contas || [];
+    desenharContas();
+  } catch (e) {
+    $('lista-contas').innerHTML = '<div class="vazio">' + esc(e.message) + '</div>';
+  }
+}
+
+/* ============================================================
+   FICHA DA CONTA
+   ============================================================ */
+
+function fecharFicha() {
+  $('fundo').classList.remove('aberto');
+  estado.conta = null;
+}
+
+async function abrirFicha(id) {
+  $('fundo').classList.add('aberto');
+  $('ficha').innerHTML = '<div class="pega"></div><div class="carregando">A carregar…</div>';
+
+  try {
+    var d = await api('/admin-conta', { conta: id });
+    estado.conta = d;
+    desenharFicha(d, id);
+  } catch (e) {
+    $('ficha').innerHTML = '<div class="pega"></div><div class="carregando">' +
+      esc(e.message) + '</div>';
+  }
+}
+
+function desenharFicha(d, id) {
+  var c = estado.contas.filter(function (x) { return x.id === id; })[0] || {};
+  var percentagem = d.espaco.quota > 0
+    ? Math.min(100, Math.round(d.espaco.usado / d.espaco.quota * 100)) : 0;
+
+  var opcoesPlano = estado.planos.map(function (p) {
+    return '<option value="' + esc(p.id) + '"' +
+      (p.id === d.plano.id ? ' selected' : '') + '>' + esc(p.nome) + '</option>';
+  }).join('');
+
+  $('ficha').innerHTML =
+    '<div class="pega"></div>' +
+    '<div class="cabeca">' +
+      '<h2>' + esc(d.conta.nome || 'Sem nome') + '</h2>' +
+      '<div class="email">' + esc(c.email || '') + '</div>' +
+    '</div>' +
+    '<div class="corpo">' +
+
+      '<div class="bloco">' +
+        '<h3>Espaço</h3>' + medidor(percentagem) +
+        '<div class="par"><span>Usado</span><b>' + esc(d.espaco.usadoLegivel) + '</b></div>' +
+        '<div class="par"><span>Total</span><b>' + esc(d.espaco.quotaLegivel) + '</b></div>' +
+        '<div class="par"><span>Extra dado</span><b>' + esc(d.espaco.extraLegivel) + '</b></div>' +
+        '<div class="par"><span>Ficheiros</span><b>' + d.ficheiros.total + '</b></div>' +
+      '</div>' +
+
+      '<div class="bloco">' +
+        '<h3>Plano</h3>' +
+        '<div class="par"><span>Actual</span><b>' + esc(d.plano.nome) + '</b></div>' +
+        '<div class="par"><span>Expira</span><b>' + dia(d.plano.expira) +
+          (d.plano.valido ? '' : ' (fora)') + '</b></div>' +
+        '<div class="linha-campos" style="margin-top:12px">' +
+          '<div class="campo"><label for="f-plano">Dar plano</label>' +
+            '<select id="f-plano">' + opcoesPlano + '</select></div>' +
+          '<div class="campo" style="max-width:110px"><label for="f-dias">Dias</label>' +
+            '<input type="number" id="f-dias" value="30" min="1" max="3650" inputmode="numeric"></div>' +
+          '<button class="btn forte" id="b-plano">Aplicar</button>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="bloco">' +
+        '<h3>Espaço extra</h3>' +
+        '<div class="linha-campos">' +
+          '<div class="campo"><label for="f-mb">Megabytes (negativo para tirar)</label>' +
+            '<input type="number" id="f-mb" value="1024" inputmode="numeric"></div>' +
+          '<button class="btn" id="b-espaco">Aplicar</button>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="bloco">' +
+        '<h3>Conta</h3>' +
+        '<div class="accoes">' +
+          '<button class="btn ' + (d.conta.activa ? 'perigo' : 'forte') + '" id="b-activar">' +
+            (d.conta.activa ? 'Desactivar conta' : 'Activar conta') + '</button>' +
+          '<button class="btn" id="b-recontar">Recontar espaço</button>' +
+          '<button class="btn" id="b-admin">' +
+            (d.conta.admin ? 'Tirar administração' : 'Dar administração') + '</button>' +
+        '</div>' +
+      '</div>' +
+
+      (d.pagamentos.length ? '<div class="bloco"><h3>Pagamentos</h3>' +
+        d.pagamentos.slice(0, 8).map(function (p) {
+          return '<div class="par"><span>' + quando(p.data) + ' · ' + esc(p.item || '—') +
+            '</span><b>' + mzn(p.valor) + ' · ' + esc(p.estado) + '</b></div>';
+        }).join('') + '</div>' : '') +
+
+      (d.historico.length ? '<div class="bloco"><h3>O que já foi feito a esta conta</h3>' +
+        d.historico.map(function (h) {
+          return '<div class="registo"><b>' + esc(h.accao) + '</b>' +
+            (h.detalhe && h.detalhe.motivo ? ' — ' + esc(h.detalhe.motivo) : '') +
+            '<time>' + quando(h.data) + '</time></div>';
+        }).join('') + '</div>' : '') +
+
+      '<button class="btn largo" id="b-fechar">Fechar</button>' +
+    '</div>';
+
+  ligarFicha(id, d);
+}
+
+function ligarFicha(id, d) {
+  $('b-fechar').onclick = fecharFicha;
+
+  $('b-plano').onclick = async function () {
+    var plano = $('f-plano').value;
+    var dias  = Number($('f-dias').value) || 30;
+    var motivo = prompt('Porquê? (fica no registo)', '');
+    if (motivo === null) return;
+
+    this.disabled = true;
+    try {
+      var r = await api('/admin-plano', { conta: id, plano: plano, dias: dias, motivo: motivo });
+      avisar('Plano ' + r.plano + ' até ' + dia(r.expira) +
+             (r.avisado ? ' · avisado por email' : ''), 'bom');
+      await recarregar(); await abrirFicha(id);
+    } catch (e) { avisar(e.message, 'mau'); this.disabled = false; }
+  };
+
+  $('b-espaco').onclick = async function () {
+    var mb = Number($('f-mb').value);
+    if (!mb) return avisar('Escreva quantos megabytes.', 'mau');
+    var motivo = prompt('Porquê? (fica no registo)', '');
+    if (motivo === null) return;
+
+    this.disabled = true;
+    try {
+      var r = await api('/admin-espaco', { conta: id, megabytes: mb, motivo: motivo });
+      avisar(r.aviso || ('Extra agora: ' + r.extraLegivel), r.acimaDoTecto ? 'mau' : 'bom');
+      await recarregar(); await abrirFicha(id);
+    } catch (e) { avisar(e.message, 'mau'); this.disabled = false; }
+  };
+
+  $('b-activar').onclick = async function () {
+    var activar = !d.conta.activa;
+    if (!activar && !confirm('Desactivar esta conta? A pessoa deixa de conseguir entrar.')) return;
+
+    this.disabled = true;
+    try {
+      await api('/admin-activar', { conta: id, activar: activar });
+      avisar(activar ? 'Conta activada.' : 'Conta desactivada.', 'bom');
+      await recarregar(); await abrirFicha(id);
+    } catch (e) { avisar(e.message, 'mau'); this.disabled = false; }
+  };
+
+  $('b-recontar').onclick = async function () {
+    this.disabled = true;
+    try {
+      var r = await api('/admin-recontar', { conta: id });
+      avisar(r.mudou ? ('Estava errado. Agora: ' + r.legivel) : ('Estava certo: ' + r.legivel), 'bom');
+      await recarregar(); await abrirFicha(id);
+    } catch (e) { avisar(e.message, 'mau'); this.disabled = false; }
+  };
+
+  $('b-admin').onclick = async function () {
+    var dar = !d.conta.admin;
+    if (dar && !confirm('Dar administração? Passa a ver e mudar todas as contas.')) return;
+
+    this.disabled = true;
+    try {
+      await api('/admin-promover', { conta: id, admin: dar });
+      avisar(dar ? 'Passou a administrador.' : 'Deixou de ser administrador.', 'bom');
+      await recarregar(); await abrirFicha(id);
+    } catch (e) { avisar(e.message, 'mau'); this.disabled = false; }
+  };
+}
+
+/* ============================================================
+   PAGAMENTOS E REGISTO
+   ============================================================ */
+
+async function carregarPagamentos() {
+  try {
+    var d = await api('/admin-pagamentos', { estado: $('filtro-pag').value, porPagina: 100 });
+    var alvo = $('lista-pagamentos');
+
+    if (!d.pagamentos.length) {
+      alvo.innerHTML = '<div class="vazio">Nenhum pagamento aqui.</div>';
+      return;
+    }
+
+    alvo.innerHTML = d.pagamentos.map(function (p) {
+      var cor = p.estado === 'pago' ? 'plano'
+              : (p.estado === 'suspeito' ? 'fora' : 'expirado');
+      return '<article class="conta">' +
+        '<div class="cabeca"><b>' + mzn(p.valor) + '</b>' +
+          '<span class="etiqueta ' + cor + '">' + esc(p.estado) + '</span></div>' +
+        '<div class="email">' + esc(p.referencia) + '</div>' +
+        '<div class="fila"><span>' + esc(p.nome) + '</span>' +
+          '<span>' + esc(p.item || '—') + '</span>' +
+          '<span>' + esc(p.metodo) + '</span>' +
+          '<span>' + quando(p.data) + '</span>' +
+          (p.estado === 'pago' && !p.aplicado
+            ? '<span class="etiqueta fora">pago mas por aplicar</span>' : '') +
+        '</div></article>';
+    }).join('');
+  } catch (e) {
+    $('lista-pagamentos').innerHTML = '<div class="vazio">' + esc(e.message) + '</div>';
+  }
+}
+
+async function carregarRegisto() {
+  try {
+    var d = await api('/admin-log', { porPagina: 100 });
+    var alvo = $('lista-registo');
+
+    if (!d.registos.length) {
+      alvo.innerHTML = '<div class="vazio">Ainda não há nada registado.</div>';
+      return;
+    }
+    alvo.innerHTML = '<div class="caixa">' + d.registos.map(function (l) {
+      return '<div class="registo"><b>' + esc(l.quem) + '</b> ' + esc(l.accao) +
+        ' <b>' + esc(l.aQuem) + '</b>' +
+        (l.detalhe && l.detalhe.motivo ? ' — ' + esc(l.detalhe.motivo) : '') +
+        '<time>' + quando(l.data) + '</time></div>';
+    }).join('') + '</div>';
+  } catch (e) {
+    $('lista-registo').innerHTML = '<div class="vazio">' + esc(e.message) + '</div>';
+  }
+}
+
+/* ============================================================
+   NAVEGAÇÃO
+   ============================================================ */
+
+var paginaActual = 'contas';
+
+function irPara(nome) {
+  paginaActual = nome;
+  var pags = document.querySelectorAll('.pagina');
+  for (var i = 0; i < pags.length; i++) pags[i].classList.remove('activa');
+  $('pag-' + nome).classList.add('activa');
+
+  var botoes = document.querySelectorAll('.abas button');
+  for (var j = 0; j < botoes.length; j++) {
+    botoes[j].classList.toggle('activa', botoes[j].getAttribute('data-pag') === nome);
+  }
+  window.scrollTo(0, 0);
+
+  if (nome === 'pagamentos') carregarPagamentos();
+  if (nome === 'registo') carregarRegisto();
+}
+
+document.addEventListener('click', function (e) {
+  var aba = e.target.closest('.abas button');
+  if (aba) return irPara(aba.getAttribute('data-pag'));
+
+  var conta = e.target.closest('[data-conta]');
+  if (conta) return abrirFicha(conta.getAttribute('data-conta'));
+
+  if (e.target === $('fundo')) fecharFicha();
+});
+
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && $('fundo').classList.contains('aberto')) fecharFicha();
+  if (e.key === 'Enter') {
+    var conta = e.target.closest && e.target.closest('[data-conta]');
+    if (conta) abrirFicha(conta.getAttribute('data-conta'));
+  }
+});
+
+$('filtro-pag').onchange = carregarPagamentos;
+$('b-recarregar').onclick = function () { recarregar(); avisar('Actualizado.', 'bom'); };
+
+/* Procura com pausa: não vale a pena perguntar ao servidor a
+   cada letra escrita. */
+var esperaBusca = null;
+$('busca').addEventListener('input', function (e) {
+  estado.busca = e.target.value.trim();
+  clearTimeout(esperaBusca);
+  esperaBusca = setTimeout(carregarContas, 320);
+});
+
+/* ============================================================
+   INSTALAR NO TELEMÓVEL
+   ============================================================ */
+
+var pedidoInstalar = null;
+
+window.addEventListener('beforeinstallprompt', function (e) {
+  e.preventDefault();
+  pedidoInstalar = e;
+  $('instalar').classList.add('mostra');
+});
+
+$('b-instalar').onclick = async function () {
+  if (!pedidoInstalar) return;
+  pedidoInstalar.prompt();
+  await pedidoInstalar.userChoice;
+  pedidoInstalar = null;
+  $('instalar').classList.remove('mostra');
+};
+
+window.addEventListener('appinstalled', function () {
+  $('instalar').classList.remove('mostra');
+  avisar('Instalado. Já pode abrir pelo ícone.', 'bom');
+});
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () { /* sem rede, segue */ });
+  });
+}
+
+/* ============================================================
+   ARRANQUE
+   ============================================================ */
+
+async function recarregar() {
+  var r = await api('/admin-resumo', {});
+  estado.resumo = r.resumo;
+  desenharNumeros();
+  await carregarContas();
+}
+
+async function arrancar() {
+  if (!sessao()) return paraLogin();
+
+  try {
+    var conta = await api('/account', {});
+    $('quem').innerHTML = '<b>' + esc(conta.conta.nome || 'Administrador') + '</b>' +
+      esc(conta.conta.email || '');
+  } catch (e) { /* o /admin-resumo a seguir diz se há problema */ }
+
+  try {
+    var p = await api('/plans', {});
+    estado.planos = p.planos || [];
+  } catch (e) { estado.planos = []; }
+
+  try {
+    await recarregar();
+  } catch (e) {
+    document.querySelector('main').innerHTML =
+      '<div class="vazio" style="padding-top:70px">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">' +
+      '<path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>' +
+      '<div><strong>' + esc(e.message) + '</strong></div>' +
+      '<p style="margin-top:10px;max-width:38ch;margin-inline:auto">Esta conta não tem ' +
+      'administração. Peça a quem já tem para a dar, no painel.</p></div>';
+    document.querySelector('.abas').style.display = 'none';
+  }
+}
+
+arrancar();
+
+})();
+</script>
+</body>
+</html>

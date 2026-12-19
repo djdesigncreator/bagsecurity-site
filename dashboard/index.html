@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Os meus ficheiros · Bag Security</title>
+<meta name="theme-color" content="#14582A">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icone-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bag Security">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --verde:#14582A;
+  --floresta:#1E6B33;
+  --lima:#7AC423;
+  --lima-escuro:#66A81A;
+  --lima-suave:#EEF8E2;
+  --fundo:#F4F8F1;
+  --branco:#FFFFFF;
+  --tinta:#12281A;
+  --suave:#5F7565;
+  --linha:#E2EBDC;
+  --ambar:#D08700;
+  --vermelho:#C0392B;
+  --alto:env(safe-area-inset-top,0px);
+  --baixo:env(safe-area-inset-bottom,0px);
+  --barra:264px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;height:100%}
+body{
+  background:var(--fundo);color:var(--tinta);
+  font-family:'Public Sans',system-ui,sans-serif;font-size:15px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+  overscroll-behavior-y:none;
+}
+h1,h2,h3{font-family:Outfit,sans-serif;letter-spacing:-.02em;margin:0}
+.mono{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
+button{font:inherit}
+
+/* ============================================================
+   O FECHO — medidor de espaço e barra de envio
+
+   O mesmo desenho nos dois sítios: dentes fechados é o que já
+   está lá, e o puxador marca onde vai.
+   ============================================================ */
+
+.fecho{position:relative;height:12px;border-radius:6px;overflow:hidden;background:#DCE8D6}
+.fecho .dentes{
+  position:absolute;left:0;top:0;bottom:0;transition:width .3s ease;
+  background:repeating-linear-gradient(90deg,
+    var(--lima) 0 5px, transparent 5px 7px, var(--lima-escuro) 7px 12px, transparent 12px 14px);
+  background-color:rgba(122,196,35,.25);
+}
+.fecho.apertado .dentes{
+  background:repeating-linear-gradient(90deg,
+    var(--ambar) 0 5px, transparent 5px 7px, #A86D00 7px 12px, transparent 12px 14px);
+  background-color:rgba(208,135,0,.2);
+}
+.fecho.cheio .dentes{
+  background:repeating-linear-gradient(90deg,
+    var(--vermelho) 0 5px, transparent 5px 7px, #93291D 7px 12px, transparent 12px 14px);
+  background-color:rgba(192,57,43,.18);
+}
+.fecho .puxa{
+  position:absolute;top:1px;width:4px;height:10px;border-radius:2px;background:var(--verde);
+  box-shadow:0 0 0 2px var(--fundo);transition:left .3s ease;
+}
+@media (prefers-reduced-motion:reduce){.fecho .dentes,.fecho .puxa{transition:none}}
+
+/* ============================================================
+   ESTRUTURA
+   ============================================================ */
+
+.app{display:grid;grid-template-columns:var(--barra) 1fr;min-height:100%}
+
+/* ---------- barra lateral ---------- */
+.lado{
+  background:var(--verde);color:var(--lima-suave);
+  padding:calc(18px + var(--alto)) 16px calc(18px + var(--baixo));
+  display:flex;flex-direction:column;gap:20px;
+  position:sticky;top:0;height:100vh;overflow-y:auto;
+}
+.marca{display:flex;align-items:center;gap:9px;font-family:Outfit;font-weight:800;
+  font-size:19px;color:#fff;text-decoration:none}
+
+.enviar-btn{
+  background:var(--lima);color:#0A2F16;border:none;border-radius:11px;
+  padding:13px;font-family:Outfit;font-weight:600;font-size:15.5px;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;
+}
+.enviar-btn:hover{background:var(--lima-escuro)}
+.enviar-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+.menu{display:flex;flex-direction:column;gap:2px}
+.menu button{
+  background:none;border:none;color:#A8C3A8;text-align:left;cursor:pointer;
+  padding:10px 12px;border-radius:9px;display:flex;align-items:center;gap:11px;
+  font-size:14.5px;min-height:42px;
+}
+.menu button svg{width:19px;height:19px;flex:none}
+.menu button:hover{background:rgba(255,255,255,.07);color:#fff}
+.menu button.activo{background:rgba(122,196,35,.17);color:var(--lima);font-weight:600}
+.menu button .conta-selo{
+  margin-left:auto;background:var(--lima);color:#0A2F16;border-radius:9px;
+  font-size:11px;font-weight:700;padding:1px 7px;font-family:'JetBrains Mono',monospace;
+}
+
+.espaco{margin-top:auto;background:rgba(0,0,0,.18);border-radius:12px;padding:14px}
+.espaco .numeros{display:flex;justify-content:space-between;font-size:12.5px;
+  color:#A8C3A8;margin-bottom:8px}
+.espaco .numeros b{color:#fff;font-family:'JetBrains Mono',monospace;font-weight:500}
+.espaco .fecho{background:rgba(0,0,0,.3)}
+.espaco .fecho .puxa{background:#fff;box-shadow:0 0 0 2px rgba(10,47,22,.6)}
+.espaco .plano{display:flex;align-items:center;gap:7px;margin-top:11px;font-size:12.5px;
+  color:#A8C3A8}
+.espaco .plano b{color:var(--lima);font-weight:600}
+.espaco button{
+  width:100%;margin-top:10px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);
+  color:#fff;border-radius:9px;padding:9px;font-size:13.5px;cursor:pointer;min-height:40px;
+}
+.espaco button:hover{background:rgba(255,255,255,.17)}
+
+/* ---------- área principal ---------- */
+.principal{min-width:0;display:flex;flex-direction:column}
+
+.topo{
+  position:sticky;top:0;z-index:30;background:rgba(244,248,241,.93);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--linha);
+  padding:calc(12px + var(--alto)) 22px 12px;display:flex;align-items:center;gap:12px;
+}
+.procura{position:relative;flex:1;max-width:460px}
+.procura input{
+  width:100%;background:var(--branco);border:1px solid var(--linha);border-radius:10px;
+  padding:10px 13px 10px 39px;font:inherit;font-size:15px;color:var(--tinta);min-height:44px;
+}
+.procura input:focus{outline:none;border-color:var(--lima)}
+.procura input:focus-visible{outline:2px solid var(--lima);outline-offset:1px}
+.procura svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);
+  width:17px;height:17px;color:var(--suave);pointer-events:none}
+
+.topo .direita{margin-left:auto;display:flex;align-items:center;gap:8px}
+.icone-btn{
+  background:var(--branco);border:1px solid var(--linha);color:var(--tinta);
+  width:42px;height:42px;border-radius:10px;display:grid;place-items:center;cursor:pointer;flex:none;
+}
+.icone-btn:hover{background:var(--lima-suave);border-color:var(--lima)}
+.icone-btn:focus-visible{outline:2px solid var(--lima);outline-offset:2px}
+.icone-btn.tem{position:relative}
+.icone-btn.tem::after{content:'';position:absolute;top:8px;right:9px;width:7px;height:7px;
+  border-radius:50%;background:var(--lima);box-shadow:0 0 0 2px var(--branco)}
+
+main{padding:20px 22px calc(40px + var(--baixo));flex:1}
+
+/* ---------- caminho e barra de acções ---------- */
+.caminho{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:14px;font-size:14.5px}
+.caminho button{background:none;border:none;color:var(--floresta);cursor:pointer;padding:4px 6px;
+  border-radius:6px;font-weight:500}
+.caminho button:hover{background:var(--lima-suave)}
+.caminho span{color:var(--suave)}
+.caminho .aqui{color:var(--tinta);font-weight:600;padding:4px 6px}
+
+.accoes{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.btn{
+  background:var(--branco);border:1px solid var(--linha);color:var(--tinta);
+  padding:9px 14px;border-radius:9px;cursor:pointer;font-size:14px;font-weight:500;
+  display:inline-flex;align-items:center;gap:7px;min-height:42px;
+}
+.btn:hover:not(:disabled){background:var(--lima-suave);border-color:var(--lima)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--lima);outline-offset:2px}
+.btn svg{width:17px;height:17px}
+.btn.forte{background:var(--verde);border-color:var(--verde);color:#fff}
+.btn.forte:hover:not(:disabled){background:var(--floresta);border-color:var(--floresta)}
+.btn.perigo{color:var(--vermelho);border-color:#F0D2CE}
+.btn.perigo:hover:not(:disabled){background:#FCEEEC;border-color:var(--vermelho)}
+.btn.pequeno{padding:7px 11px;font-size:13.5px;min-height:36px}
+
+.seleccao{background:var(--verde);color:#fff;border-radius:11px;padding:10px 14px;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.seleccao b{font-family:'JetBrains Mono',monospace}
+.seleccao .btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.22);color:#fff}
+.seleccao .btn:hover{background:rgba(255,255,255,.22)}
+.seleccao .fim{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+
+/* ---------- grelha ---------- */
+.grelha{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:13px}
+.item{
+  background:var(--branco);border:1px solid var(--linha);border-radius:13px;
+  overflow:hidden;cursor:pointer;position:relative;
+  transition:border-color .14s,transform .14s,box-shadow .14s;
+}
+.item:hover{border-color:var(--lima);transform:translateY(-2px);
+  box-shadow:0 10px 24px -14px rgba(18,40,26,.35)}
+.item:focus-visible{outline:2px solid var(--lima);outline-offset:2px}
+.item.escolhido{border-color:var(--verde);background:var(--lima-suave)}
+.item .capa{
+  aspect-ratio:4/3;background:var(--lima-suave);display:grid;place-items:center;
+  position:relative;overflow:hidden;
+}
+.item .capa img{width:100%;height:100%;object-fit:cover}
+.item .capa svg{width:36px;height:36px;color:var(--floresta);opacity:.75}
+.item .corpo{padding:10px 12px 12px}
+.item .nome{font-size:14px;font-weight:500;line-height:1.35;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  word-break:break-word}
+.item .meta{font-size:12px;color:var(--suave);margin-top:4px;font-family:'JetBrains Mono',monospace}
+.item .marca-canto{position:absolute;top:8px;left:8px;background:rgba(18,40,26,.82);
+  color:#fff;border-radius:7px;padding:2px 7px;font-size:11px;font-weight:600}
+.item .marca-linha{display:none;background:var(--lima-suave);color:var(--verde);
+  border-radius:6px;padding:1px 7px;font-size:11px;font-weight:600;margin-right:6px}
+/* A caixa de escolher só aparece quando serve: ao passar o
+   rato, ao navegar pelo teclado, ou quando já há algo escolhido.
+   Sempre visível em todos os cartões é ruído. */
+.item .escolher{
+  position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:7px;
+  background:rgba(255,255,255,.92);border:1.5px solid var(--linha);
+  display:grid;place-items:center;z-index:2;
+  opacity:0;transition:opacity .13s;
+}
+.item:hover .escolher,
+.item:focus-within .escolher,
+.item.escolhido .escolher,
+.a-escolher .item .escolher{opacity:1}
+.item.escolhido .escolher{background:var(--verde);border-color:var(--verde)}
+.item .escolher svg{width:14px;height:14px;color:#fff;opacity:0}
+.item.escolhido .escolher svg{opacity:1}
+
+.pasta .capa{background:#E6F2DD}
+.pasta .capa svg{color:var(--verde);opacity:.9}
+
+/* ---------- lista (telemóvel) ---------- */
+.lista .item{display:flex;align-items:center;gap:12px;border-radius:11px;padding:10px 12px}
+.lista .item .capa{width:46px;height:46px;aspect-ratio:auto;border-radius:9px;flex:none}
+.lista .item .capa svg{width:22px;height:22px}
+.lista .item .corpo{padding:0;flex:1;min-width:0}
+.lista .item .escolher{position:static;flex:none;opacity:1;order:9}
+/* Dentro de um ícone de 46px a etiqueta não cabe: na lista ela
+   desce para a linha de baixo, ao lado do tamanho. */
+.lista .item .marca-canto{display:none}
+.lista .item .marca-linha{display:inline-block}
+
+.vazio{text-align:center;padding:54px 20px;color:var(--suave)}
+.vazio svg{width:44px;height:44px;opacity:.4;margin-bottom:14px}
+.vazio h3{font-size:17px;color:var(--tinta);margin-bottom:6px}
+.vazio p{margin:0 auto;max-width:34ch;font-size:14.5px}
+
+/* ---------- zona de largar ---------- */
+.largar{
+  position:fixed;inset:0;z-index:80;background:rgba(20,88,42,.88);
+  display:none;place-items:center;color:#fff;text-align:center;padding:24px;
+}
+.largar.mostra{display:grid}
+.largar svg{width:56px;height:56px;margin-bottom:16px}
+.largar h2{font-size:25px;margin-bottom:7px}
+
+/* ---------- fila de envios ---------- */
+.fila{
+  position:fixed;right:18px;bottom:calc(18px + var(--baixo));z-index:60;width:min(340px,calc(100vw - 32px));
+  background:var(--branco);border:1px solid var(--linha);border-radius:13px;
+  box-shadow:0 18px 40px -18px rgba(18,40,26,.4);display:none;overflow:hidden;
+}
+.fila.mostra{display:block}
+.fila .cabeca{padding:12px 15px;border-bottom:1px solid var(--linha);
+  display:flex;align-items:center;gap:9px;font-weight:600;font-size:14.5px}
+.fila .cabeca button{margin-left:auto;background:none;border:none;cursor:pointer;
+  color:var(--suave);padding:3px;line-height:0}
+.fila .corpo{max-height:270px;overflow-y:auto}
+.fila .linha{padding:11px 15px;border-bottom:1px solid var(--linha)}
+.fila .linha:last-child{border-bottom:none}
+.fila .linha .nome{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fila .linha .estado{font-size:12px;color:var(--suave);margin-top:5px;
+  display:flex;justify-content:space-between;gap:9px}
+.fila .linha.falhou .estado{color:var(--vermelho)}
+.fila .linha .fecho{margin-top:6px;height:8px}
+.fila .linha .fecho .puxa{height:6px}
+
+/* ---------- janelas ---------- */
+.fundo{position:fixed;inset:0;background:rgba(10,28,16,.5);z-index:70;
+  display:none;align-items:center;justify-content:center;padding:18px;
+  backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.fundo.aberto{display:flex}
+.janela{
+  background:var(--branco);border-radius:16px;width:100%;max-width:470px;
+  max-height:90vh;overflow-y:auto;overscroll-behavior:contain;
+}
+.janela .cabeca{padding:18px 22px 14px;border-bottom:1px solid var(--linha)}
+.janela .cabeca h2{font-size:19px}
+.janela .cabeca p{margin:5px 0 0;color:var(--suave);font-size:14px}
+.janela .corpo{padding:20px 22px}
+.janela .pes{padding:0 22px 20px;display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap}
+
+.campo{margin-bottom:15px}
+.campo label{display:block;font-size:13.5px;font-weight:600;color:var(--suave);margin-bottom:5px}
+.campo input,.campo select{
+  width:100%;background:var(--fundo);border:1px solid var(--linha);border-radius:9px;
+  padding:11px 12px;font:inherit;font-size:15.5px;color:var(--tinta);min-height:46px;
+}
+.campo input:focus,.campo select:focus{outline:none;border-color:var(--lima);background:var(--branco)}
+.campo input:focus-visible,.campo select:focus-visible{outline:2px solid var(--lima);outline-offset:1px}
+.campo .dica{font-size:12.5px;color:var(--suave);margin-top:5px}
+
+.ligacao-feita{
+  background:var(--lima-suave);border:1px solid var(--lima);border-radius:10px;
+  padding:13px;margin-bottom:14px;
+}
+.ligacao-feita .url{font-family:'JetBrains Mono',monospace;font-size:13px;
+  word-break:break-all;color:var(--verde);margin-bottom:10px}
+
+/* ---------- leitor ---------- */
+.leitor{
+  position:fixed;left:0;right:0;bottom:0;z-index:55;background:var(--verde);color:#fff;
+  padding:11px 16px calc(11px + var(--baixo));display:none;align-items:center;gap:13px;
+  border-top:1px solid #1E6B33;
+}
+.leitor.mostra{display:flex}
+.leitor .quem{flex:1;min-width:0}
+.leitor .quem b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.leitor .quem small{color:#A8C3A8;font-size:12px}
+.leitor audio,.leitor video{max-width:300px;width:100%}
+.leitor button{background:rgba(255,255,255,.12);border:none;color:#fff;border-radius:9px;
+  width:40px;height:40px;display:grid;place-items:center;cursor:pointer;flex:none}
+
+/* ---------- recado ---------- */
+.aviso{
+  position:fixed;left:50%;bottom:calc(22px + var(--baixo));transform:translateX(-50%) translateY(12px);
+  background:var(--tinta);color:#fff;padding:12px 18px;border-radius:10px;font-size:14.5px;
+  z-index:90;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;
+  max-width:calc(100vw - 32px);text-align:center;
+}
+.aviso.mostra{opacity:1;transform:translateX(-50%) translateY(0)}
+.aviso.mau{background:var(--vermelho)}
+.aviso.bom{background:var(--verde)}
+
+/* ---------- barra de baixo, telemóvel ---------- */
+.baixo{display:none}
+
+@media (max-width:860px){
+  .app{grid-template-columns:1fr}
+  .lado{display:none}
+  .topo{padding-left:14px;padding-right:14px}
+  main{padding:14px 14px calc(96px + var(--baixo))}
+  .grelha{grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:10px}
+
+  .baixo{
+    display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;
+    background:rgba(244,248,241,.96);backdrop-filter:blur(12px);
+    -webkit-backdrop-filter:blur(12px);border-top:1px solid var(--linha);
+    padding:6px 8px calc(6px + var(--baixo));
+  }
+  .baixo button{
+    flex:1;background:none;border:none;color:var(--suave);cursor:pointer;padding:7px 4px;
+    border-radius:9px;font-size:11px;display:flex;flex-direction:column;align-items:center;
+    gap:3px;min-height:50px;position:relative;
+  }
+  .baixo button svg{width:21px;height:21px}
+  .baixo button.activo{color:var(--verde);background:var(--lima-suave)}
+  .baixo .mais{background:var(--lima);color:#0A2F16;border-radius:11px;margin:0 4px}
+  .leitor.mostra{bottom:calc(62px + var(--baixo))}
+  .fila{right:10px;left:10px;width:auto;bottom:calc(72px + var(--baixo))}
+}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ============ barra lateral ============ -->
+  <aside class="lado">
+    <a class="marca" href="#">
+      <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M7 11a9 9 0 0 1 18 0v3H7z" fill="none" stroke="#7AC423" stroke-width="2.6"/>
+        <rect x="4" y="13" width="24" height="16" rx="3" fill="#7AC423"/>
+        <rect x="14.6" y="13" width="2.8" height="16" fill="#14582A"/>
+      </svg>
+      Bag Security
+    </a>
+
+    <button class="enviar-btn" data-accao="escolher-ficheiros">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 19V5M5 12l7-7 7 7"/>
+      </svg>
+      Enviar ficheiros
+    </button>
+
+    <nav class="menu" id="menu"></nav>
+
+    <div class="espaco" id="espaco"></div>
+  </aside>
+
+  <!-- ============ principal ============ -->
+  <div class="principal">
+    <header class="topo">
+      <div class="procura">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.2-4.2"/>
+        </svg>
+        <input type="search" id="busca" placeholder="Procurar em toda a conta" autocomplete="off">
+      </div>
+      <div class="direita">
+        <button class="icone-btn" id="b-recebidos" aria-label="Recebidos" data-accao="ir-recebidos">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13l3.5 7v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/>
+          </svg>
+        </button>
+        <button class="icone-btn" id="b-sair" aria-label="Sair" data-accao="sair">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <div class="caminho" id="caminho"></div>
+      <div class="accoes" id="barra-accoes"></div>
+      <div id="area"></div>
+    </main>
+  </div>
+</div>
+
+<!-- barra de baixo, telemóvel -->
+<nav class="baixo" id="baixo"></nav>
+
+<!-- leitor -->
+<div class="leitor" id="leitor"></div>
+
+<!-- fila de envios -->
+<div class="fila" id="fila">
+  <div class="cabeca">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2.2" stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+    <span id="fila-titulo">A enviar</span>
+    <button data-accao="fechar-fila" aria-label="Fechar">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="corpo" id="fila-corpo"></div>
+</div>
+
+<!-- largar ficheiros -->
+<div class="largar" id="largar">
+  <div>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+      <path d="M12 19V5M5 12l7-7 7 7"/></svg>
+    <h2>Largue aqui</h2>
+    <p>Os ficheiros vão para a pasta onde está.</p>
+  </div>
+</div>
+
+<div class="fundo" id="fundo"><div class="janela" id="janela"></div></div>
+<div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+<input type="file" id="escolhedor" multiple hidden>
+
+<script>
+(function () {
+'use strict';
+
+/* ============================================================
+   CONFIGURAÇÃO — editar só estas linhas
+   ============================================================ */
+
+var CFG = {
+  API:   'https://bagsecurity-proxy.onrender.com',
+  LOGIN: '../login.html'
+};
+
+var GUARDA = 'bs_sessao';
+var FILA_GUARDADA = 'bs_upl_pendentes';
+
+function $(id) { return document.getElementById(id); }
+
+var E = {
+  vista: 'ficheiros',   // ficheiros | lixeira | partilhados | recebidos | media | busca
+  pasta: null,
+  caminho: [],          // migalhas: [{id, nome}]
+  ficheiros: [],
+  pastas: [],
+  escolhidos: {},
+  conta: null,
+  fila: [],
+  aEnviar: false
+};
+
+/* ============================================================
+   SESSÃO E API
+   ============================================================ */
+
+function sessao() {
+  try { return JSON.parse(localStorage.getItem(GUARDA) || 'null'); }
+  catch (e) { return null; }
+}
+function paraLogin() { window.location.href = CFG.LOGIN; }
+
+async function api(rota, corpo) {
+  var s = sessao();
+  if (!s || !s.access_token) { paraLogin(); throw new Error('sem sessao'); }
+
+  var resposta = await fetch(CFG.API + rota, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.access_token },
+    body: JSON.stringify(corpo || {})
+  });
+
+  var dados = {};
+  try { dados = await resposta.json(); } catch (e) {}
+
+  if (resposta.status === 401) {
+    try { localStorage.removeItem(GUARDA); } catch (e) {}
+    paraLogin();
+    throw new Error('sessao expirada');
+  }
+  if (!resposta.ok) throw new Error(dados.erro || ('erro ' + resposta.status));
+  return dados;
+}
+
+/* ============================================================
+   FORMATAR
+   ============================================================ */
+
+function bytes(n) {
+  n = Number(n) || 0;
+  if (n >= 1073741824) return (Math.round(n / 1073741824 * 10) / 10) + ' GB';
+  if (n >= 1048576) return Math.round(n / 1048576) + ' MB';
+  if (n >= 1024) return Math.round(n / 1024) + ' KB';
+  return n + ' B';
+}
+function esc(v) {
+  return String(v == null ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function quando(d) {
+  if (!d) return '';
+  var x = new Date(d), hoje = new Date();
+  if (x.toDateString() === hoje.toDateString()) {
+    return 'hoje ' + x.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
+  }
+  return x.toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: '2-digit' });
+}
+
+var temporizador = null;
+function avisar(texto, tipo) {
+  var a = $('aviso');
+  a.textContent = texto;
+  a.className = 'aviso mostra ' + (tipo || '');
+  clearTimeout(temporizador);
+  temporizador = setTimeout(function () { a.className = 'aviso ' + (tipo || ''); }, 3600);
+}
+
+/* O fecho: usado no espaço e em cada envio. */
+function fecho(percentagem, classeExtra) {
+  var p = Math.max(0, Math.min(100, Number(percentagem) || 0));
+  var estado = p >= 100 ? 'cheio' : (p >= 85 ? 'apertado' : '');
+  return '<div class="fecho ' + estado + ' ' + (classeExtra || '') + '">' +
+    '<div class="dentes" style="width:' + p + '%"></div>' +
+    '<div class="puxa" style="left:calc(' + p + '% - 2px)"></div></div>';
+}
+
+/* ============================================================
+   ÍCONES POR TIPO
+   ============================================================ */
+
+var TRACO = 'fill="none" stroke="currentColor" stroke-width="1.7" ' +
+            'stroke-linecap="round" stroke-linejoin="round"';
+
+var ICONES = {
+  pasta:     '<path ' + TRACO + ' d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  imagem:    '<rect x="3" y="4" width="18" height="16" rx="2" ' + TRACO + '/>' +
+             '<circle cx="8.5" cy="9.5" r="1.8" ' + TRACO + '/>' +
+             '<path ' + TRACO + ' d="M21 16l-5-5-7 7"/>',
+  video:     '<rect x="2" y="5" width="14" height="14" rx="2" ' + TRACO + '/>' +
+             '<path ' + TRACO + ' d="M16 10.5l6-3.5v10l-6-3.5z"/>',
+  audio:     '<path ' + TRACO + ' d="M9 18V5l11-2v13"/>' +
+             '<circle cx="6.5" cy="18" r="2.6" ' + TRACO + '/>' +
+             '<circle cx="17.5" cy="16" r="2.6" ' + TRACO + '/>',
+  documento: '<path ' + TRACO + ' d="M14 3v5h5M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>' +
+             '<path ' + TRACO + ' d="M9 13h6M9 17h4"/>',
+  arquivo:   '<path ' + TRACO + ' d="M3 7h18v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l2-4h14l2 4"/>' +
+             '<path ' + TRACO + ' d="M12 7v6M10 11h4"/>',
+  outro:     '<path ' + TRACO + ' d="M14 3v5h5M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>'
+};
+
+function icone(tipo) {
+  return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONES[tipo] || ICONES.outro) + '</svg>';
+}
+
+/* ============================================================
+   BARRA LATERAL
+   ============================================================ */
+
+var VISTAS = [
+  { id: 'ficheiros',   nome: 'Os meus ficheiros', icone: ICONES.pasta },
+  { id: 'media',       nome: 'Música e vídeo',    icone: ICONES.audio },
+  { id: 'partilhados', nome: 'Partilhados',
+    icone: '<path ' + TRACO + ' d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v14"/>' },
+  { id: 'recebidos',   nome: 'Recebidos',
+    icone: '<path ' + TRACO + ' d="M22 12h-6l-2 3h-4l-2-3H2M5.5 5h13l3.5 7v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/>' },
+  { id: 'lixeira',     nome: 'Lixeira',
+    icone: '<path ' + TRACO + ' d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>' }
+];
+
+function desenharMenu() {
+  $('menu').innerHTML = VISTAS.map(function (v) {
+    return '<button data-vista="' + v.id + '" class="' + (E.vista === v.id ? 'activo' : '') + '">' +
+      '<svg viewBox="0 0 24 24">' + v.icone + '</svg>' + esc(v.nome) +
+      (v.id === 'recebidos' && E.porVer ? '<span class="conta-selo">' + E.porVer + '</span>' : '') +
+      '</button>';
+  }).join('');
+
+  var curtas = [VISTAS[0], VISTAS[1], VISTAS[4]];
+  $('baixo').innerHTML =
+    '<button data-vista="ficheiros" class="' + (E.vista === 'ficheiros' ? 'activo' : '') + '">' +
+      '<svg viewBox="0 0 24 24">' + VISTAS[0].icone + '</svg>Ficheiros</button>' +
+    '<button data-vista="media" class="' + (E.vista === 'media' ? 'activo' : '') + '">' +
+      '<svg viewBox="0 0 24 24">' + VISTAS[1].icone + '</svg>Média</button>' +
+    '<button class="mais" data-accao="escolher-ficheiros" aria-label="Enviar ficheiros">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" ' +
+      'stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Enviar</button>' +
+    '<button data-vista="partilhados" class="' + (E.vista === 'partilhados' ? 'activo' : '') + '">' +
+      '<svg viewBox="0 0 24 24">' + VISTAS[2].icone + '</svg>Links</button>' +
+    '<button data-vista="lixeira" class="' + (E.vista === 'lixeira' ? 'activo' : '') + '">' +
+      '<svg viewBox="0 0 24 24">' + VISTAS[4].icone + '</svg>Lixeira</button>';
+}
+
+function desenharEspaco() {
+  var c = E.conta;
+  if (!c) return;
+  var e = c.espaco;
+
+  $('espaco').innerHTML =
+    '<div class="numeros"><span>Espaço</span>' +
+      '<b>' + esc(e.usadoLegivel) + ' / ' + esc(e.quotaLegivel) + '</b></div>' +
+    fecho(e.percentagem) +
+    '<div class="plano">Plano <b>' + esc(c.plano.nome) + '</b>' +
+      (c.plano.valido ? '' : ' · expirado') + '</div>' +
+    '<button data-accao="planos">' +
+      (e.percentagem >= 85 ? 'Preciso de mais espaço' : 'Ver planos') + '</button>';
+}
+
+/* ============================================================
+   CARREGAR E DESENHAR
+   ============================================================ */
+
+async function carregarConta() {
+  E.conta = await api('/account', {});
+  desenharEspaco();
+  try {
+    var r = await api('/inbox', {});
+    E.porVer = r.porVer || 0;
+    $('b-recebidos').classList.toggle('tem', E.porVer > 0);
+  } catch (e) {}
+  desenharMenu();
+}
+
+async function carregar() {
+  $('area').innerHTML = '<div class="vazio">A carregar…</div>';
+  E.escolhidos = {};
+
+  try {
+    if (E.vista === 'busca') {
+      var b = await api('/search', { termo: E.termo });
+      E.ficheiros = b.ficheiros; E.pastas = b.pastas;
+
+    } else if (E.vista === 'partilhados') {
+      var p = await api('/shared', {});
+      E.ficheiros = p.ficheiros; E.pastas = [];
+
+    } else if (E.vista === 'media') {
+      var m = await api('/media', { genero: E.genero || 'audio' });
+      E.ficheiros = m.ficheiros; E.pastas = [];
+
+    } else if (E.vista === 'recebidos') {
+      var i = await api('/inbox', {});
+      E.envios = i.envios; E.ficheiros = []; E.pastas = [];
+      E.porVer = 0;
+      $('b-recebidos').classList.remove('tem');
+      api('/inbox-seen', {}).catch(function () {});
+
+    } else {
+      var f = await api('/files', {
+        pasta: E.pasta, lixeira: E.vista === 'lixeira', ordem: E.ordem || 'recente'
+      });
+      E.ficheiros = f.ficheiros; E.pastas = f.pastas;
+    }
+  } catch (e) {
+    $('area').innerHTML = '<div class="vazio"><h3>Não consegui carregar</h3><p>' +
+      esc(e.message) + '</p></div>';
+    return;
+  }
+
+  desenhar();
+  desenharMenu();
+}
+
+function desenhar() {
+  desenharCaminho();
+  desenharAccoes();
+
+  if (E.vista === 'recebidos') return desenharRecebidos();
+
+  var area = $('area');
+  var tudo = E.pastas.concat(E.ficheiros);
+
+  if (!tudo.length) return area.innerHTML = vazioDe();
+
+  var estreito = window.innerWidth <= 560;
+  var aEscolher = Object.keys(E.escolhidos).length ? ' a-escolher' : '';
+  area.innerHTML = '<div class="' + (estreito ? 'lista' : 'grelha') + aEscolher + '">' +
+    E.pastas.map(desenharPasta).join('') +
+    E.ficheiros.map(desenharFicheiro).join('') + '</div>';
+}
+
+function vazioDe() {
+  var m = {
+    lixeira:     ['Lixeira vazia', 'O que apagar aparece aqui, e pode voltar atrás.'],
+    partilhados: ['Nada partilhado', 'Abra um ficheiro e crie uma ligação para o enviar a alguém.'],
+    media:       ['Sem música nem vídeo', 'Envie ficheiros de áudio ou vídeo para os ouvir aqui.'],
+    busca:       ['Nada encontrado', 'Experimente outras palavras.'],
+    ficheiros:   ['Esta pasta está vazia', 'Arraste ficheiros para aqui, ou carregue em Enviar ficheiros.']
+  };
+  var t = m[E.vista] || m.ficheiros;
+  return '<div class="vazio">' +
+    '<svg viewBox="0 0 24 24">' + ICONES.pasta + '</svg>' +
+    '<h3>' + esc(t[0]) + '</h3><p>' + esc(t[1]) + '</p></div>';
+}
+
+function desenharPasta(p) {
+  return '<article class="item pasta" tabindex="0" data-pasta="' + esc(p.id) + '">' +
+    '<div class="capa">' + icone('pasta') + '</div>' +
+    '<div class="corpo"><div class="nome">' + esc(p.nome) + '</div>' +
+    '<div class="meta">pasta</div></div></article>';
+}
+
+function desenharFicheiro(f) {
+  var capa = f.miniatura
+    ? '<img src="' + esc(f.miniatura) + '" alt="" loading="lazy">'
+    : (f.tipo === 'imagem' && f.url
+        ? '<img src="' + esc(f.url) + '" alt="" loading="lazy">'
+        : icone(f.tipo));
+
+  var marca = '';
+  if (f.estado === 'processando') marca = 'a preparar';
+  else if (f.partilhado) marca = 'ligação';
+  else if (f.recebido) marca = 'recebido';
+
+  var cantos = marca ? '<span class="marca-canto">' + marca + '</span>' : '';
+  var emLinha = marca ? '<span class="marca-linha">' + marca + '</span>' : '';
+
+  return '<article class="item ' + (E.escolhidos[f.id] ? 'escolhido' : '') + '" tabindex="0" ' +
+    'data-ficheiro="' + esc(f.id) + '">' +
+    '<div class="capa">' + capa + cantos + '</div>' +
+    '<span class="escolher" data-escolher="' + esc(f.id) + '">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" ' +
+      'stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg></span>' +
+    '<div class="corpo"><div class="nome">' + esc(f.nome) + '</div>' +
+    '<div class="meta">' + emLinha + esc(f.tamanho) + ' · ' + quando(f.criado) +
+    '</div></div></article>';
+}
+
+function desenharRecebidos() {
+  var l = E.envios || [];
+  if (!l.length) {
+    return $('area').innerHTML = '<div class="vazio">' +
+      '<svg viewBox="0 0 24 24">' + VISTAS[3].icone + '</svg>' +
+      '<h3>Nada recebido</h3><p>Quando alguém lhe enviar um ficheiro, aparece aqui.</p></div>';
+  }
+  $('area').innerHTML = '<div class="lista">' + l.map(function (e) {
+    return '<article class="item" data-ficheiro="' + esc(e.ficheiroId) + '">' +
+      '<div class="capa">' + icone('documento') + '</div>' +
+      '<div class="corpo"><div class="nome">' + esc(e.ficheiro) + '</div>' +
+      '<div class="meta">de ' + esc(e.de) + ' · ' + quando(e.data) +
+      (e.copia ? ' · cópia' : ' · ligação') + '</div>' +
+      (e.mensagem ? '<div class="meta">« ' + esc(e.mensagem) + ' »</div>' : '') +
+      '</div></article>';
+  }).join('') + '</div>';
+}
+
+function desenharCaminho() {
+  var c = $('caminho');
+  if (E.vista !== 'ficheiros') {
+    var v = VISTAS.filter(function (x) { return x.id === E.vista; })[0];
+    c.innerHTML = '<span class="aqui">' +
+      esc(E.vista === 'busca' ? ('Resultados para « ' + E.termo + ' »') : (v ? v.nome : '')) +
+      '</span>';
+    return;
+  }
+  var pedacos = ['<button data-ir-pasta="">Os meus ficheiros</button>'];
+  E.caminho.forEach(function (p, i) {
+    pedacos.push('<span>/</span>');
+    if (i === E.caminho.length - 1) pedacos.push('<span class="aqui">' + esc(p.nome) + '</span>');
+    else pedacos.push('<button data-ir-pasta="' + esc(p.id) + '">' + esc(p.nome) + '</button>');
+  });
+  c.innerHTML = pedacos.join('');
+}
+
+function desenharAccoes() {
+  var escolhidos = Object.keys(E.escolhidos);
+  var b = $('barra-accoes');
+
+  if (escolhidos.length) {
+    b.className = 'seleccao';
+    b.innerHTML = '<b>' + escolhidos.length + '</b> escolhido' + (escolhidos.length > 1 ? 's' : '') +
+      '<div class="fim">' +
+      (E.vista === 'lixeira'
+        ? '<button class="btn pequeno" data-accao="repor">Repor</button>' +
+          '<button class="btn pequeno" data-accao="eliminar">Eliminar de vez</button>'
+        : '<button class="btn pequeno" data-accao="mover">Mover</button>' +
+          '<button class="btn pequeno" data-accao="apagar">Apagar</button>') +
+      '<button class="btn pequeno" data-accao="limpar-escolha">Cancelar</button></div>';
+    return;
+  }
+
+  b.className = 'accoes';
+  if (E.vista === 'ficheiros') {
+    b.innerHTML =
+      '<button class="btn" data-accao="nova-pasta">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+        'stroke-linecap="round"><path d="M12 10v6M9 13h6"/>' +
+        '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>' +
+        '</svg>Nova pasta</button>' +
+      '<button class="btn" data-accao="novo-documento">Novo documento</button>' +
+      '<select class="btn" id="ordem" style="padding-right:12px">' +
+        '<option value="recente">Mais recentes</option>' +
+        '<option value="antigo">Mais antigos</option>' +
+        '<option value="nome">Nome A–Z</option>' +
+        '<option value="maior">Maiores</option>' +
+      '</select>';
+    var sel = $('ordem');
+    if (sel) { sel.value = E.ordem || 'recente'; sel.onchange = function () {
+      E.ordem = this.value; carregar(); }; }
+  } else if (E.vista === 'media') {
+    b.innerHTML =
+      '<button class="btn ' + ((E.genero || 'audio') === 'audio' ? 'forte' : '') + '" ' +
+        'data-genero="audio">Música</button>' +
+      '<button class="btn ' + (E.genero === 'video' ? 'forte' : '') + '" ' +
+        'data-genero="video">Vídeo</button>';
+  } else {
+    b.innerHTML = '';
+  }
+}
+
+/* ============================================================
+   ENVIAR FICHEIROS
+
+   Três passos: pedir autorização ao container, mandar os bytes,
+   e registar. Os vídeos vão por TUS, que sabe retomar sozinho.
+   ============================================================ */
+
+function porEnviar(ficheiro) {
+  return {
+    id: 'u' + Date.now() + Math.random().toString(36).slice(2, 7),
+    nome: ficheiro.name, bytes: ficheiro.size, ficheiro: ficheiro,
+    pasta: E.pasta, feito: 0, estado: 'à espera', erro: ''
+  };
+}
+
+function desenharFila() {
+  var f = $('fila');
+  if (!E.fila.length) { f.classList.remove('mostra'); return; }
+  f.classList.add('mostra');
+
+  var porFazer = E.fila.filter(function (x) {
+    return x.estado !== 'pronto' && x.estado !== 'falhou';
+  }).length;
+  $('fila-titulo').textContent = porFazer ? ('A enviar ' + porFazer) : 'Envios terminados';
+
+  $('fila-corpo').innerHTML = E.fila.map(function (u) {
+    var p = u.bytes ? Math.round(u.feito / u.bytes * 100) : 0;
+    return '<div class="linha ' + (u.estado === 'falhou' ? 'falhou' : '') + '">' +
+      '<div class="nome">' + esc(u.nome) + '</div>' +
+      (u.estado === 'pronto' ? '' : fecho(p)) +
+      '<div class="estado"><span>' + esc(u.erro || u.estado) + '</span>' +
+      '<span class="mono">' + (u.estado === 'pronto' ? bytes(u.bytes) : p + '%') + '</span></div>' +
+      '</div>';
+  }).join('');
+}
+
+/* A fila sobrevive a um refresh: se a pessoa fechar a página a
+   meio, ao voltar sabe o que ficou por enviar. Os bytes não se
+   guardam — só o aviso. */
+function guardarFila() {
+  try {
+    var porFazer = E.fila.filter(function (u) {
+      return u.estado !== 'pronto' && u.estado !== 'falhou';
+    }).map(function (u) { return { nome: u.nome, bytes: u.bytes }; });
+    if (porFazer.length) localStorage.setItem(FILA_GUARDADA, JSON.stringify(porFazer));
+    else localStorage.removeItem(FILA_GUARDADA);
+  } catch (e) {}
+}
+
+function avisarInterrompidos() {
+  try {
+    var ficou = JSON.parse(localStorage.getItem(FILA_GUARDADA) || 'null');
+    if (ficou && ficou.length) {
+      avisar(ficou.length + ' envio' + (ficou.length > 1 ? 's ficaram' : ' ficou') +
+             ' a meio da última vez. Envie outra vez.', 'mau');
+      localStorage.removeItem(FILA_GUARDADA);
+    }
+  } catch (e) {}
+}
+
+async function enviarTodos(lista) {
+  for (var i = 0; i < lista.length; i++) E.fila.push(porEnviar(lista[i]));
+  desenharFila();
+  if (E.aEnviar) return;
+
+  E.aEnviar = true;
+  for (var j = 0; j < E.fila.length; j++) {
+    var u = E.fila[j];
+    if (u.estado !== 'à espera') continue;
+    try {
+      await enviarUm(u);
+      u.estado = 'pronto'; u.feito = u.bytes;
+    } catch (e) {
+      u.estado = 'falhou'; u.erro = e.message;
+    }
+    desenharFila(); guardarFila();
+  }
+  E.aEnviar = false;
+
+  await carregarConta();
+  await carregar();
+
+  var bons = E.fila.filter(function (x) { return x.estado === 'pronto'; }).length;
+  var maus = E.fila.filter(function (x) { return x.estado === 'falhou'; }).length;
+  if (bons && !maus) avisar(bons + ' ficheiro' + (bons > 1 ? 's enviados' : ' enviado'), 'bom');
+  else if (maus) avisar(maus + ' não ' + (maus > 1 ? 'foram' : 'foi') + '. Veja a lista.', 'mau');
+}
+
+async function enviarUm(u) {
+  u.estado = 'a autorizar'; desenharFila();
+
+  var aut = await api('/token', { nome: u.nome, bytes: u.bytes, pasta: u.pasta });
+
+  if (aut.destino === 'stream') {
+    u.estado = 'a enviar o vídeo';
+    await enviarPorTus(u, aut.tus);
+    await api('/create', {
+      nome: u.nome, bytes: u.bytes, destino: 'stream', video: aut.video,
+      mime: u.ficheiro.type, pasta: u.pasta
+    });
+    return;
+  }
+
+  u.estado = 'a enviar';
+  await enviarBytes(u, aut.enviarPara || (CFG.API + '/upload'), aut.caminho);
+  await api('/create', {
+    nome: u.nome, bytes: u.bytes, destino: 'storage', caminho: aut.caminho,
+    mime: u.ficheiro.type, pasta: u.pasta
+  });
+}
+
+/* XMLHttpRequest em vez de fetch: só ele diz quantos bytes já
+   saíram, e sem isso a barra não teria o que mostrar. */
+function enviarBytes(u, para, caminho) {
+  return new Promise(function (resolve, reject) {
+    var s = sessao();
+    var x = new XMLHttpRequest();
+    x.open('POST', para + '?caminho=' + encodeURIComponent(caminho) +
+      '&mime=' + encodeURIComponent(u.ficheiro.type || 'application/octet-stream'));
+    x.setRequestHeader('Authorization', 'Bearer ' + s.access_token);
+
+    x.upload.onprogress = function (e) {
+      if (e.lengthComputable) { u.feito = e.loaded; desenharFila(); }
+    };
+    x.onload = function () {
+      if (x.status >= 200 && x.status < 300) return resolve();
+      var m = '';
+      try { m = JSON.parse(x.responseText).erro; } catch (e) {}
+      reject(new Error(m || ('o servidor recusou (' + x.status + ')')));
+    };
+    x.onerror = function () { reject(new Error('a ligação caiu')); };
+    x.ontimeout = function () { reject(new Error('demorou de mais')); };
+    x.send(u.ficheiro);
+  });
+}
+
+/* TUS, em pedaços de 8 MB. Se a ligação cair, pergunta ao
+   servidor onde ficou e continua daí — é para isto que ele
+   serve. */
+async function enviarPorTus(u, tus) {
+  var PEDACO = 8 * 1024 * 1024;
+
+  var cabecalhos = {
+    'AuthorizationSignature': tus.AuthorizationSignature,
+    'AuthorizationExpire':    String(tus.AuthorizationExpire),
+    'VideoId':                tus.VideoId,
+    'LibraryId':              String(tus.LibraryId)
+  };
+
+  var criar = await fetch(tus.endpoint, {
+    method: 'POST',
+    headers: Object.assign({
+      'Tus-Resumable': '1.0.0',
+      'Upload-Length': String(u.bytes),
+      'Upload-Metadata': 'filetype ' + btoa(u.ficheiro.type || 'video/mp4')
+    }, cabecalhos)
+  });
+  if (!criar.ok && criar.status !== 201) {
+    throw new Error('o Bunny recusou começar o vídeo (' + criar.status + ')');
+  }
+  var destino = criar.headers.get('Location') || (tus.endpoint + '/' + tus.VideoId);
+  if (destino.indexOf('http') !== 0) {
+    destino = tus.endpoint.replace(/\/tusupload$/, '') + destino;
+  }
+
+  var posicao = 0;
+  var tentativas = 0;
+
+  while (posicao < u.bytes) {
+    var fim = Math.min(posicao + PEDACO, u.bytes);
+    try {
+      var r = await fetch(destino, {
+        method: 'PATCH',
+        headers: Object.assign({
+          'Tus-Resumable': '1.0.0',
+          'Upload-Offset': String(posicao),
+          'Content-Type': 'application/offset+octet-stream'
+        }, cabecalhos),
+        body: u.ficheiro.slice(posicao, fim)
+      });
+      if (!r.ok) throw new Error('pedaço recusado (' + r.status + ')');
+
+      posicao = Number(r.headers.get('Upload-Offset') || fim);
+      u.feito = posicao; desenharFila();
+      tentativas = 0;
+
+    } catch (e) {
+      tentativas++;
+      if (tentativas > 3) throw new Error('o vídeo não subiu: ' + e.message);
+
+      u.estado = 'a retomar (' + tentativas + ')'; desenharFila();
+      await new Promise(function (r2) { setTimeout(r2, 1500 * tentativas); });
+
+      /* Perguntar ao servidor onde ficou, em vez de adivinhar. */
+      try {
+        var cabeca = await fetch(destino, {
+          method: 'HEAD', headers: Object.assign({ 'Tus-Resumable': '1.0.0' }, cabecalhos)
+        });
+        var onde = Number(cabeca.headers.get('Upload-Offset'));
+        if (!isNaN(onde)) { posicao = onde; u.feito = onde; }
+      } catch (e2) { /* tenta na mesma a partir de onde estava */ }
+      u.estado = 'a enviar o vídeo';
+    }
+  }
+}
+
+/* ============================================================
+   JANELAS
+   ============================================================ */
+
+function abrirJanela(html) { $('janela').innerHTML = html; $('fundo').classList.add('aberto'); }
+function fecharJanela() { $('fundo').classList.remove('aberto'); }
+
+function janelaPartilhar(f) {
+  abrirJanela(
+    '<div class="cabeca"><h2>Partilhar por ligação</h2>' +
+      '<p>' + esc(f.nome) + '</p></div>' +
+    '<div class="corpo">' +
+      '<div id="feito"></div>' +
+      '<div class="campo"><label for="p-dias">Expira em</label>' +
+        '<select id="p-dias"><option value="0">Nunca</option>' +
+        '<option value="1">1 dia</option><option value="7" selected>7 dias</option>' +
+        '<option value="30">30 dias</option></select></div>' +
+      '<div class="campo"><label for="p-pass">Password (opcional)</label>' +
+        '<input type="text" id="p-pass" placeholder="Deixe vazio para não pedir">' +
+        '<div class="dica">Quem abrir o link tem de a escrever.</div></div>' +
+      '<div class="campo"><label for="p-max">Limite de descargas (opcional)</label>' +
+        '<input type="number" id="p-max" min="1" placeholder="Sem limite" inputmode="numeric"></div>' +
+    '</div>' +
+    '<div class="pes"><button class="btn" data-accao="fechar-janela">Cancelar</button>' +
+      '<button class="btn forte" id="b-criar-link">Criar ligação</button></div>');
+
+  $('b-criar-link').onclick = async function () {
+    this.disabled = true;
+    try {
+      var r = await api('/share', {
+        id: f.id, dias: Number($('p-dias').value),
+        password: $('p-pass').value, maxDownloads: Number($('p-max').value) || 0
+      });
+      $('feito').innerHTML = '<div class="ligacao-feita">' +
+        '<div class="url">' + esc(r.link) + '</div>' +
+        '<button class="btn pequeno" id="b-copiar">Copiar ligação</button></div>';
+      $('b-copiar').onclick = function () {
+        navigator.clipboard.writeText(r.link)
+          .then(function () { avisar('Copiado.', 'bom'); })
+          .catch(function () { avisar('Copie à mão: o browser não deixou.', 'mau'); });
+      };
+      this.textContent = 'Criar outra';
+      this.disabled = false;
+      carregarConta();
+    } catch (e) { avisar(e.message, 'mau'); this.disabled = false; }
+  };
+}
+
+function janelaEnviarA(f) {
+  abrirJanela(
+    '<div class="cabeca"><h2>Enviar a alguém</h2><p>' + esc(f.nome) + '</p></div>' +
+    '<div class="corpo">' +
+      '<div class="campo"><label for="e-email">Email de quem recebe</label>' +
+        '<input type="email" id="e-email" placeholder="pessoa@exemplo.co.mz"></div>' +
+      '<div class="campo"><label for="e-msg">Mensagem (opcional)</label>' +
+        '<input type="text" id="e-msg" placeholder="Uma linha, se quiser"></div>' +
+      '<div id="e-conf"></div>' +
+    '</div>' +
+    '<div class="pes"><button class="btn" data-accao="fechar-janela">Cancelar</button>' +
+      '<button class="btn forte" id="b-verificar">Verificar</button></div>');
+
+  $('b-verificar').onclick = async function () {
+    var email = $('e-email').value.trim();
+    if (!email) return avisar('Escreva o email.', 'mau');
+    this.disabled = true;
+    try {
+      var r = await api('/send-check', { id: f.id, email: email });
+      $('e-conf').innerHTML = '<div class="ligacao-feita">' +
+        '<b>' + esc(r.para.nome) + '</b><div class="dica">' + esc(r.aviso) + '</div></div>';
+      this.textContent = 'Enviar';
+      this.disabled = !r.cabe;
+      this.onclick = async function () {
+        this.disabled = true;
+        try {
+          await api('/send', { id: f.id, email: email, mensagem: $('e-msg').value });
+          avisar('Enviado a ' + r.para.nome + '.', 'bom');
+          fecharJanela();
+        } catch (e) { avisar(e.message, 'mau'); this.disabled = false; }
+      };
+    } catch (e) { avisar(e.message, 'mau'); this.disabled = false; }
+  };
+}
+
+async function janelaPlanos() {
+  abrirJanela('<div class="corpo"><div class="vazio">A carregar…</div></div>');
+  try {
+    var p = await api('/plans', {});
+    var actual = E.conta.plano.id;
+
+    abrirJanela(
+      '<div class="cabeca"><h2>Planos</h2>' +
+        '<p>Paga uma vez por mês. Pode mudar quando quiser.</p></div>' +
+      '<div class="corpo">' +
+        p.planos.map(function (x) {
+          return '<div class="ligacao-feita" style="background:' +
+            (x.id === actual ? 'var(--lima-suave)' : 'var(--fundo)') + '">' +
+            '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">' +
+            '<b style="font-size:16px">' + esc(x.nome) + '</b>' +
+            '<b class="mono">' + (x.preco ? (x.preco + ' MZN') : 'grátis') + '</b></div>' +
+            '<div class="dica">' + esc(x.espaco || bytes(x.bytes)) + ' de espaço' +
+            (x.id === actual ? ' · é o seu plano' : '') + '</div>' +
+            (x.id === actual || !x.preco ? '' :
+              '<button class="btn pequeno" style="margin-top:9px" data-comprar="' + esc(x.id) +
+              '">Mudar para este</button>') +
+            '</div>';
+        }).join('') +
+      '</div>' +
+      '<div class="pes"><button class="btn" data-accao="fechar-janela">Fechar</button></div>');
+  } catch (e) {
+    abrirJanela('<div class="corpo"><div class="vazio">' + esc(e.message) + '</div></div>');
+  }
+}
+
+function janelaPagar(planoId, nome, preco) {
+  abrirJanela(
+    '<div class="cabeca"><h2>Pagar ' + esc(nome) + '</h2>' +
+      '<p class="mono">' + preco + ' MZN</p></div>' +
+    '<div class="corpo">' +
+      '<div class="campo"><label for="pg-num">Número de telemóvel</label>' +
+        '<input type="tel" id="pg-num" placeholder="84 123 4567" inputmode="tel">' +
+        '<div class="dica">84 e 85 é M-Pesa. 86 e 87 é e-Mola.</div></div>' +
+      '<div id="pg-estado"></div>' +
+    '</div>' +
+    '<div class="pes">' +
+      '<button class="btn" id="b-cartao">Pagar com cartão</button>' +
+      '<button class="btn forte" id="b-carteira">Pagar pelo telemóvel</button></div>');
+
+  $('b-carteira').onclick = async function () {
+    var n = $('pg-num').value.trim();
+    if (!n) return avisar('Escreva o número.', 'mau');
+    this.disabled = true;
+    try {
+      var r = await api('/pay', { tipo: 'plano', item: planoId, numero: n });
+      $('pg-estado').innerHTML = '<div class="ligacao-feita">' +
+        '<b>Confirme no telemóvel</b><div class="dica">Abrimos a página de pagamento. ' +
+        'Só fica pago quando o aviso chegar.</div></div>';
+      window.open(r.checkout, '_blank', 'noopener');
+      esperarPagamento(r.referencia);
+    } catch (e) { avisar(e.message, 'mau'); this.disabled = false; }
+  };
+
+  $('b-cartao').onclick = async function () {
+    this.disabled = true;
+    try {
+      var r = await api('/pay-card', { tipo: 'plano', item: planoId });
+      window.location.href = r.link;
+    } catch (e) { avisar(e.message, 'mau'); this.disabled = false; }
+  };
+}
+
+/* Perguntar ao nosso servidor, não ao gateway. De 3 em 3
+   segundos, até dois minutos. */
+function esperarPagamento(referencia) {
+  var voltas = 0;
+  var relogio = setInterval(async function () {
+    voltas++;
+    if (voltas > 40) { clearInterval(relogio); return; }
+    try {
+      var r = await api('/payment-status', { referencia: referencia });
+      if (r.aplicado) {
+        clearInterval(relogio);
+        avisar('Pagamento confirmado. Plano activo.', 'bom');
+        fecharJanela();
+        await carregarConta();
+      } else if (r.estado === 'falhou' || r.estado === 'expirado') {
+        clearInterval(relogio);
+        avisar('O pagamento não passou.', 'mau');
+      }
+    } catch (e) {}
+  }, 3000);
+}
+
+async function janelaFicheiro(id) {
+  var f = E.ficheiros.filter(function (x) { return x.id === id; })[0];
+  if (!f) return;
+
+  /* Média abre no leitor, não numa janela. */
+  if (f.tipo === 'audio' || f.tipo === 'video') return tocar(f);
+
+  var editavel = /^(docx|doc|odt|rtf|txt|xlsx|xls|ods|csv|pptx|ppt|odp)$/i.test(f.extensao || '');
+
+  abrirJanela(
+    '<div class="cabeca"><h2>' + esc(f.nome) + '</h2>' +
+      '<p class="mono">' + esc(f.tamanho) + ' · ' + quando(f.criado) + '</p></div>' +
+    '<div class="corpo">' +
+      (f.tipo === 'imagem' && f.url
+        ? '<img src="' + esc(f.url) + '" alt="" style="width:100%;border-radius:10px;' +
+          'margin-bottom:16px">' : '') +
+      '<div class="accoes">' +
+        (f.url ? '<a class="btn" href="' + esc(f.url) + '" download target="_blank" ' +
+          'rel="noopener">Descarregar</a>' : '') +
+        (editavel ? '<button class="btn" data-accao="editar" data-id="' + esc(f.id) +
+          '">Abrir no editor</button>' : '') +
+        '<button class="btn" data-accao="partilhar" data-id="' + esc(f.id) + '">Partilhar</button>' +
+        '<button class="btn" data-accao="enviar-a" data-id="' + esc(f.id) + '">Enviar a alguém</button>' +
+        '<button class="btn" data-accao="renomear" data-id="' + esc(f.id) + '">Mudar o nome</button>' +
+        '<button class="btn perigo" data-accao="apagar-um" data-id="' + esc(f.id) + '">Apagar</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="pes"><button class="btn" data-accao="fechar-janela">Fechar</button></div>');
+}
+
+/* ============================================================
+   LEITOR
+   ============================================================ */
+
+function tocar(f) {
+  var l = $('leitor');
+  var fonte = f.armazenamento === 'stream' ? (f.playback || '') : (f.url || '');
+  if (!fonte) return avisar('Este ficheiro ainda não está pronto.', 'mau');
+
+  /* HLS não toca em todo o lado sem ajuda; nesses casos abre-se
+     à parte em vez de ficar calado. */
+  var eHls = /\.m3u8($|\?)/.test(fonte);
+  var marca = document.createElement('video');
+  if (eHls && !marca.canPlayType('application/vnd.apple.mpegurl')) {
+    window.open(fonte, '_blank', 'noopener');
+    return avisar('Abri o vídeo numa janela nova.', 'bom');
+  }
+
+  l.innerHTML =
+    '<div class="quem"><b>' + esc(f.nome) + '</b><small>' + esc(f.tamanho) + '</small></div>' +
+    (f.tipo === 'video'
+      ? '<video src="' + esc(fonte) + '" controls autoplay playsinline></video>'
+      : '<audio src="' + esc(fonte) + '" controls autoplay></audio>') +
+    '<button data-accao="fechar-leitor" aria-label="Fechar">' +
+      '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>';
+  l.classList.add('mostra');
+}
+
+/* ============================================================
+   ACÇÕES
+   ============================================================ */
+
+var ACCOES = {
+  'escolher-ficheiros': function () { $('escolhedor').click(); },
+  'fechar-janela': fecharJanela,
+  'fechar-fila': function () { E.fila = []; desenharFila(); },
+  'fechar-leitor': function () { $('leitor').classList.remove('mostra'); $('leitor').innerHTML = ''; },
+  'limpar-escolha': function () { E.escolhidos = {}; desenhar(); },
+  'planos': janelaPlanos,
+  'ir-recebidos': function () { irVista('recebidos'); },
+
+  'sair': function () {
+    if (!confirm('Sair da conta?')) return;
+    try { localStorage.removeItem(GUARDA); } catch (e) {}
+    paraLogin();
+  },
+
+  'nova-pasta': async function () {
+    var nome = prompt('Nome da pasta');
+    if (!nome || !nome.trim()) return;
+    try {
+      await api('/folder', { nome: nome.trim(), pai: E.pasta });
+      avisar('Pasta criada.', 'bom'); carregar();
+    } catch (e) { avisar(e.message, 'mau'); }
+  },
+
+  'novo-documento': function () {
+    abrirJanela(
+      '<div class="cabeca"><h2>Novo documento</h2>' +
+        '<p>Fica na pasta onde está, e abre no editor.</p></div>' +
+      '<div class="corpo">' +
+        '<div class="campo"><label for="d-nome">Nome</label>' +
+          '<input type="text" id="d-nome" placeholder="Sem título"></div>' +
+        '<div class="campo"><label for="d-tipo">Tipo</label>' +
+          '<select id="d-tipo"><option value="docx">Documento (Word)</option>' +
+          '<option value="xlsx">Folha de cálculo (Excel)</option>' +
+          '<option value="pptx">Apresentação (PowerPoint)</option></select></div>' +
+      '</div>' +
+      '<div class="pes"><button class="btn" data-accao="fechar-janela">Cancelar</button>' +
+        '<button class="btn forte" id="b-criar-doc">Criar</button></div>');
+
+    $('b-criar-doc').onclick = async function () {
+      this.disabled = true;
+      try {
+        await api('/office-new', {
+          tipo: $('d-tipo').value, nome: $('d-nome').value.trim() || 'Sem título', pasta: E.pasta
+        });
+        avisar('Criado.', 'bom'); fecharJanela();
+        await carregarConta(); carregar();
+      } catch (e) { avisar(e.message, 'mau'); this.disabled = false; }
+    };
+  },
+
+  'apagar': async function () {
+    var ids = Object.keys(E.escolhidos);
+    if (!confirm('Mandar ' + ids.length + ' para a lixeira?')) return;
+    try {
+      await api('/delete', { ids: ids });
+      avisar('Na lixeira. Pode repor.', 'bom');
+      E.escolhidos = {}; carregar();
+    } catch (e) { avisar(e.message, 'mau'); }
+  },
+
+  'apagar-um': async function (id) {
+    try {
+      await api('/delete', { ids: [id] });
+      avisar('Na lixeira.', 'bom'); fecharJanela(); carregar();
+    } catch (e) { avisar(e.message, 'mau'); }
+  },
+
+  'repor': async function () {
+    try {
+      await api('/restore', { ids: Object.keys(E.escolhidos) });
+      avisar('Reposto.', 'bom'); E.escolhidos = {}; carregar();
+    } catch (e) { avisar(e.message, 'mau'); }
+  },
+
+  'eliminar': async function () {
+    var ids = Object.keys(E.escolhidos);
+    if (!confirm('Eliminar ' + ids.length + ' de vez? Isto não tem volta.')) return;
+    try {
+      await api('/purge', { ids: ids });
+      avisar('Eliminado.', 'bom');
+      E.escolhidos = {};
+      await carregarConta(); carregar();
+    } catch (e) { avisar(e.message, 'mau'); }
+  },
+
+  'mover': async function () {
+    var destino = prompt('Para onde? Escreva o nome da pasta, ou deixe vazio para a raiz.');
+    if (destino === null) return;
+    var alvo = null;
+    if (destino.trim()) {
+      var achada = E.pastas.filter(function (p) {
+        return p.nome.toLowerCase() === destino.trim().toLowerCase();
+      })[0];
+      if (!achada) return avisar('Não há nenhuma pasta com esse nome aqui.', 'mau');
+      alvo = achada.id;
+    }
+    try {
+      await api('/move', { ids: Object.keys(E.escolhidos), pasta: alvo });
+      avisar('Movido.', 'bom'); E.escolhidos = {}; carregar();
+    } catch (e) { avisar(e.message, 'mau'); }
+  },
+
+  'renomear': async function (id) {
+    var f = E.ficheiros.filter(function (x) { return x.id === id; })[0];
+    var nome = prompt('Nome novo', f ? f.nome : '');
+    if (!nome || !nome.trim()) return;
+    try {
+      await api('/rename', { id: id, nome: nome.trim() });
+      avisar('Nome mudado.', 'bom'); fecharJanela(); carregar();
+    } catch (e) { avisar(e.message, 'mau'); }
+  },
+
+  'partilhar': function (id) {
+    var f = E.ficheiros.filter(function (x) { return x.id === id; })[0];
+    if (f) janelaPartilhar(f);
+  },
+
+  'enviar-a': function (id) {
+    var f = E.ficheiros.filter(function (x) { return x.id === id; })[0];
+    if (f) janelaEnviarA(f);
+  },
+
+  'editar': async function (id) {
+    try {
+      var r = await api('/office', { id: id });
+      /* O editor abre numa janela própria, com a configuração
+         assinada passada pelo endereço. */
+      var w = window.open('', '_blank');
+      if (!w) return avisar('O browser bloqueou a janela do editor.', 'mau');
+      w.document.write(
+        '<!doctype html><html><head><meta charset="utf-8">' +
+        '<title>Editor</title><style>html,body,#e{margin:0;height:100%}</style>' +
+        '<script src="' + r.servidor + '/web-apps/apps/api/documents/api.js"><\/script>' +
+        '</head><body><div id="e"></div><script>' +
+        'new DocsAPI.DocEditor("e",' + JSON.stringify(r.config) + ');<\/script></body></html>');
+      w.document.close();
+    } catch (e) { avisar(e.message, 'mau'); }
+  }
+};
+
+/* ============================================================
+   NAVEGAÇÃO
+   ============================================================ */
+
+function irVista(nome) {
+  E.vista = nome;
+  if (nome === 'ficheiros') { E.pasta = null; E.caminho = []; }
+  $('busca').value = '';
+  carregar();
+}
+
+function entrarPasta(id, nome) {
+  E.pasta = id;
+  E.caminho.push({ id: id, nome: nome });
+  carregar();
+}
+
+function irParaPasta(id) {
+  if (!id) { E.pasta = null; E.caminho = []; }
+  else {
+    var i = E.caminho.map(function (p) { return p.id; }).indexOf(id);
+    if (i >= 0) { E.caminho = E.caminho.slice(0, i + 1); E.pasta = id; }
+  }
+  carregar();
+}
+
+document.addEventListener('click', function (ev) {
+  var alvo;
+
+  if ((alvo = ev.target.closest('[data-accao]'))) {
+    var f = ACCOES[alvo.getAttribute('data-accao')];
+    if (f) { ev.preventDefault(); return f(alvo.getAttribute('data-id')); }
+  }
+  if ((alvo = ev.target.closest('[data-vista]'))) return irVista(alvo.getAttribute('data-vista'));
+  if ((alvo = ev.target.closest('[data-ir-pasta]'))) return irParaPasta(alvo.getAttribute('data-ir-pasta'));
+  if ((alvo = ev.target.closest('[data-genero]'))) {
+    E.genero = alvo.getAttribute('data-genero'); return carregar();
+  }
+  if ((alvo = ev.target.closest('[data-comprar]'))) {
+    var id = alvo.getAttribute('data-comprar');
+    return api('/plans', {}).then(function (p) {
+      var x = p.planos.filter(function (y) { return y.id === id; })[0];
+      if (x) janelaPagar(x.id, x.nome, x.preco);
+    });
+  }
+
+  /* Escolher não é o mesmo que abrir. */
+  if ((alvo = ev.target.closest('[data-escolher]'))) {
+    ev.stopPropagation();
+    var fid = alvo.getAttribute('data-escolher');
+    if (E.escolhidos[fid]) delete E.escolhidos[fid]; else E.escolhidos[fid] = true;
+    return desenhar();
+  }
+  if ((alvo = ev.target.closest('[data-pasta]'))) {
+    var p = E.pastas.filter(function (x) { return x.id === alvo.getAttribute('data-pasta'); })[0];
+    return p && entrarPasta(p.id, p.nome);
+  }
+  if ((alvo = ev.target.closest('[data-ficheiro]'))) {
+    if (Object.keys(E.escolhidos).length) {
+      var i2 = alvo.getAttribute('data-ficheiro');
+      if (E.escolhidos[i2]) delete E.escolhidos[i2]; else E.escolhidos[i2] = true;
+      return desenhar();
+    }
+    return janelaFicheiro(alvo.getAttribute('data-ficheiro'));
+  }
+  if (ev.target === $('fundo')) fecharJanela();
+});
+
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') {
+    if ($('fundo').classList.contains('aberto')) return fecharJanela();
+    if (Object.keys(E.escolhidos).length) { E.escolhidos = {}; return desenhar(); }
+  }
+  if (e.key === 'Enter' && e.target.closest) {
+    var a = e.target.closest('[data-ficheiro],[data-pasta]');
+    if (a) a.click();
+  }
+});
+
+var esperaBusca = null;
+$('busca').addEventListener('input', function (e) {
+  var termo = e.target.value.trim();
+  clearTimeout(esperaBusca);
+  esperaBusca = setTimeout(function () {
+    if (termo.length < 2) { if (E.vista === 'busca') irVista('ficheiros'); return; }
+    E.termo = termo; E.vista = 'busca'; carregar();
+  }, 340);
+});
+
+/* ============================================================
+   ESCOLHER E ARRASTAR
+   ============================================================ */
+
+$('escolhedor').addEventListener('change', function (e) {
+  if (e.target.files.length) enviarTodos(Array.prototype.slice.call(e.target.files));
+  e.target.value = '';
+});
+
+var contaArrastos = 0;
+['dragenter', 'dragover'].forEach(function (n) {
+  window.addEventListener(n, function (e) {
+    if (!e.dataTransfer || e.dataTransfer.types.indexOf('Files') === -1) return;
+    e.preventDefault();
+    if (n === 'dragenter') contaArrastos++;
+    $('largar').classList.add('mostra');
+  });
+});
+['dragleave', 'drop'].forEach(function (n) {
+  window.addEventListener(n, function (e) {
+    e.preventDefault();
+    if (n === 'dragleave') contaArrastos--; else contaArrastos = 0;
+    if (contaArrastos <= 0) $('largar').classList.remove('mostra');
+    if (n === 'drop' && e.dataTransfer && e.dataTransfer.files.length) {
+      enviarTodos(Array.prototype.slice.call(e.dataTransfer.files));
+    }
+  });
+});
+
+window.addEventListener('resize', function () { if (E.ficheiros) desenhar(); });
+
+/* Sair a meio de um envio perde-o: vale a pena perguntar. */
+window.addEventListener('beforeunload', function (e) {
+  if (E.aEnviar) { e.preventDefault(); e.returnValue = ''; }
+});
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  });
+}
+
+/* ============================================================
+   ARRANQUE
+   ============================================================ */
+
+(async function () {
+  if (!sessao()) return paraLogin();
+  avisarInterrompidos();
+
+  try {
+    await carregarConta();
+  } catch (e) {
+    if (String(e.message).indexOf('sessao') === -1) avisar(e.message, 'mau');
+  }
+  await carregar();
+})();
+
+})();
+</script>
+</body>
+</html>

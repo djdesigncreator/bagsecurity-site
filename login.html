@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Entrar · Bag Security</title>
+<meta name="theme-color" content="#14582A">
+<meta name="description" content="Bag Security — hospedagem de ficheiros em Moçambique.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --verde:#14582A;
+  --floresta:#1E6B33;
+  --lima:#7AC423;
+  --lima-escuro:#66A81A;
+  --lima-suave:#EEF8E2;
+  --fundo:#F4F8F1;
+  --branco:#FFFFFF;
+  --tinta:#12281A;
+  --suave:#5F7565;
+  --linha:#E2EBDC;
+  --ambar:#D08700;
+  --vermelho:#C0392B;
+  --fecho:34px;
+}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--fundo);color:var(--tinta);
+  font-family:'Public Sans',system-ui,sans-serif;font-size:16px;line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,.marca{font-family:Outfit,'Public Sans',sans-serif;letter-spacing:-.02em;margin:0}
+
+/* ============================================================
+   A PÁGINA É O FECHO
+
+   Dois painéis — o escuro da marca, o claro do formulário —
+   unidos por um fecho de correr a sério. O puxador não é
+   enfeite: desce conforme a pessoa preenche, e fecha quando
+   ela entra.
+   ============================================================ */
+
+.palco{display:grid;grid-template-columns:1fr var(--fecho) minmax(360px,38%);min-height:100%}
+
+/* ---------- painel da marca ---------- */
+
+.marca-painel{
+  background:var(--verde);color:var(--lima-suave);
+  padding:56px 52px;display:flex;flex-direction:column;justify-content:space-between;
+  position:relative;overflow:hidden;
+}
+/* Trama de malha, como o tecido de uma mochila. Muito ténue. */
+.marca-painel::before{
+  content:'';position:absolute;inset:0;pointer-events:none;opacity:.35;
+  background-image:
+    repeating-linear-gradient(90deg,rgba(255,255,255,.04) 0 1px,transparent 1px 7px),
+    repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 7px);
+}
+.marca-painel>*{position:relative}
+
+.marca{display:flex;align-items:center;gap:12px;font-weight:800;font-size:23px;color:#fff}
+.marca svg{flex:none}
+
+.lema{max-width:19ch}
+.lema h2{
+  font-size:clamp(34px,4.2vw,52px);font-weight:800;line-height:1.02;color:#fff;
+}
+.lema h2 .depois{display:block;color:var(--lima);font-weight:600}
+.lema p{margin:20px 0 0;color:#A8C3A8;font-size:16.5px;max-width:34ch}
+
+.base{display:flex;gap:34px;flex-wrap:wrap;align-items:flex-end}
+.base div{min-width:96px}
+.base b{
+  display:block;font-family:'JetBrains Mono',monospace;font-weight:500;
+  font-size:21px;color:var(--lima);line-height:1.2;
+}
+.base span{font-size:13px;color:#8FAE92}
+
+/* ---------- o fecho ---------- */
+
+.fecho{position:relative;background:var(--verde)}
+.fecho .fita{position:absolute;inset:0}
+.fecho .puxador{
+  position:absolute;left:50%;top:14%;width:26px;height:46px;
+  transform:translate(-50%,-50%);
+  transition:top .55s cubic-bezier(.33,1,.5,1);
+}
+@media (prefers-reduced-motion:reduce){.fecho .puxador{transition:none}}
+
+/* ---------- painel do formulário ---------- */
+
+.forma-painel{
+  background:var(--fundo);padding:56px clamp(28px,5vw,64px);
+  display:flex;flex-direction:column;justify-content:center;
+}
+.forma{width:100%;max-width:392px;margin:0 auto}
+
+.forma h1{font-size:30px;font-weight:600;margin-bottom:6px}
+.forma .diz{color:var(--suave);margin:0 0 30px;font-size:15.5px}
+
+/* Campos sem caixa: só a linha de baixo. Uma página de entrada
+   com cartões arredondados e sombra podia ser de qualquer
+   serviço; esta parece papel. */
+.campo{margin-bottom:21px}
+.campo label{
+  display:block;font-size:13.5px;font-weight:600;color:var(--suave);
+  margin-bottom:5px;
+}
+.campo input{
+  width:100%;border:none;border-bottom:2px solid var(--linha);
+  background:transparent;padding:9px 2px;font:inherit;font-size:16.5px;
+  color:var(--tinta);transition:border-color .16s;
+}
+/* O campo é uma linha, não uma caixa — por isso o foco engrossa
+   a linha e acende o fundo, em vez de desenhar uma caixa à volta
+   que contraria o desenho. O anel só aparece a quem navega pelo
+   teclado, que é quem precisa dele. */
+.campo input:focus{outline:none;border-bottom-color:var(--lima);background:var(--branco)}
+.campo input:focus-visible{box-shadow:0 2px 0 0 var(--lima);outline:2px solid rgba(122,196,35,.45);outline-offset:1px}
+.campo input::placeholder{color:#A9BBA9}
+.campo input:disabled{color:var(--suave)}
+
+.olho{position:relative}
+.olho button{
+  position:absolute;right:0;bottom:7px;background:none;border:none;cursor:pointer;
+  color:var(--suave);padding:4px;line-height:0;
+}
+.olho button:hover{color:var(--tinta)}
+.olho input{padding-right:34px}
+
+.botao{
+  width:100%;background:var(--verde);color:#fff;border:none;
+  font-family:Outfit,sans-serif;font-weight:600;font-size:16.5px;
+  padding:15px;border-radius:3px;cursor:pointer;min-height:52px;
+  transition:background .16s;margin-top:8px;
+}
+.botao:hover:not(:disabled){background:var(--floresta)}
+.botao:disabled{opacity:.55;cursor:not-allowed}
+.botao:focus-visible{outline:2px solid var(--lima);outline-offset:2px}
+
+.ligacoes{display:flex;justify-content:space-between;gap:16px;margin-top:22px;font-size:14.5px}
+.ligacoes a{color:var(--floresta);text-decoration:none;font-weight:500;cursor:pointer}
+.ligacoes a:hover{text-decoration:underline}
+
+/* ---------- recados ---------- */
+
+.recado{
+  display:none;padding:13px 15px;border-radius:3px;font-size:14.5px;
+  margin-bottom:22px;border-left:3px solid;
+}
+.recado.mostra{display:block}
+.recado.mau{background:#FCEEEC;border-color:var(--vermelho);color:#8E2A1F}
+.recado.bom{background:var(--lima-suave);border-color:var(--lima);color:#2F5E13}
+.recado.aviso{background:#FDF4E3;border-color:var(--ambar);color:#7A5200}
+
+.correio{
+  font-family:'JetBrains Mono',monospace;font-size:14px;
+  background:var(--branco);border:1px solid var(--linha);
+  padding:9px 12px;border-radius:3px;margin:14px 0 4px;word-break:break-all;
+}
+
+/* ---------- ecrãs ---------- */
+
+.ecra{display:none}
+.ecra.activo{display:block}
+
+/* ---------- telemóvel ---------- */
+
+@media (max-width:860px){
+  .palco{grid-template-columns:1fr;grid-template-rows:auto var(--fecho) 1fr;min-height:100%}
+  .marca-painel{padding:34px 26px 30px;gap:26px;justify-content:flex-start}
+  .lema h2{font-size:30px}
+  .lema p{display:none}
+  .base{gap:22px;margin-top:24px}
+  .base b{font-size:17px}
+  .fecho{height:var(--fecho)}
+  .fecho .puxador{
+    top:50%;left:14%;width:46px;height:26px;
+    transition:left .55s cubic-bezier(.33,1,.5,1);
+  }
+  .forma-painel{padding:34px 26px calc(34px + env(safe-area-inset-bottom,0px))}
+}
+</style>
+</head>
+<body>
+
+<div class="palco">
+
+  <!-- ============ marca ============ -->
+  <section class="marca-painel">
+    <div class="marca">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M7 11a9 9 0 0 1 18 0v3H7z" fill="none" stroke="#7AC423" stroke-width="2.4"/>
+        <rect x="4" y="13" width="24" height="16" rx="3" fill="#7AC423"/>
+        <rect x="14.6" y="13" width="2.8" height="16" fill="#14582A"/>
+      </svg>
+      Bag Security
+    </div>
+
+    <div class="lema">
+      <h2>Segurança primeiro.<span class="depois">Hospedagem depois.</span></h2>
+      <p>Os seus ficheiros ficam em Moçambique, com quem responde em português e recebe por M-Pesa.</p>
+    </div>
+
+    <div class="base">
+      <div><b>2 GB</b><span>grátis para começar</span></div>
+      <div><b>M-Pesa</b><span>e e-Mola</span></div>
+      <div><b>Sem limite</b><span>de tamanho em vídeo</span></div>
+    </div>
+  </section>
+
+  <!-- ============ o fecho ============ -->
+  <div class="fecho" aria-hidden="true">
+    <svg class="fita" width="100%" height="100%" preserveAspectRatio="none">
+      <defs>
+        <!-- Dentes a encaixar: um da esquerda, um da direita,
+             desencontrados, como num fecho verdadeiro. -->
+        <pattern id="dentes" x="0" y="0" width="34" height="22" patternUnits="userSpaceOnUse">
+          <rect width="34" height="22" fill="#0E4420"/>
+          <rect x="1.5" y="1.5" width="3" height="19" fill="#0A3418"/>
+          <rect x="29.5" y="1.5" width="3" height="19" fill="#0A3418"/>
+          <rect x="5" y="2" width="13" height="7.5" rx="2.4" fill="#C9D9C2"/>
+          <rect x="16" y="12" width="13" height="7.5" rx="2.4" fill="#C9D9C2"/>
+        </pattern>
+        <pattern id="dentes-h" x="0" y="0" width="22" height="34" patternUnits="userSpaceOnUse">
+          <rect width="22" height="34" fill="#0E4420"/>
+          <rect x="1.5" y="1.5" width="19" height="3" fill="#0A3418"/>
+          <rect x="1.5" y="29.5" width="19" height="3" fill="#0A3418"/>
+          <rect x="2" y="5" width="7.5" height="13" rx="2.4" fill="#C9D9C2"/>
+          <rect x="12" y="16" width="7.5" height="13" rx="2.4" fill="#C9D9C2"/>
+        </pattern>
+      </defs>
+      <rect id="fita-fundo" width="100%" height="100%" fill="url(#dentes)"/>
+    </svg>
+
+    <svg class="puxador" id="puxador" viewBox="0 0 26 46" aria-hidden="true">
+      <rect x="2" y="2" width="22" height="26" rx="5" fill="#7AC423"/>
+      <rect x="6.5" y="7" width="13" height="4" rx="2" fill="#14582A" opacity=".45"/>
+      <path d="M13 28v9" stroke="#7AC423" stroke-width="3" stroke-linecap="round"/>
+      <rect x="8" y="35" width="10" height="9" rx="3" fill="#66A81A"/>
+    </svg>
+  </div>
+
+  <!-- ============ formulário ============ -->
+  <section class="forma-painel">
+    <div class="forma">
+
+      <div class="recado" id="recado" role="status" aria-live="polite"></div>
+
+      <!-- entrar -->
+      <div class="ecra activo" id="ecra-entrar">
+        <h1>Entrar</h1>
+        <p class="diz">Use o email com que criou a conta.</p>
+        <form id="f-entrar" novalidate>
+          <div class="campo">
+            <label for="e-email">Email</label>
+            <input type="email" id="e-email" autocomplete="email" placeholder="voce@exemplo.co.mz" required>
+          </div>
+          <div class="campo olho">
+            <label for="e-pass">Password</label>
+            <input type="password" id="e-pass" autocomplete="current-password" required>
+            <button type="button" data-olho="e-pass" aria-label="Mostrar a password">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+          </div>
+          <button type="submit" class="botao" id="b-entrar">Entrar</button>
+        </form>
+        <div class="ligacoes">
+          <a data-ir="criar">Criar conta</a>
+          <a data-ir="recuperar">Esqueci-me da password</a>
+        </div>
+      </div>
+
+      <!-- criar conta -->
+      <div class="ecra" id="ecra-criar">
+        <h1>Criar conta</h1>
+        <p class="diz">São 2 GB grátis, sem cartão e sem prazo.</p>
+        <form id="f-criar" novalidate>
+          <div class="campo">
+            <label for="c-nome">Nome completo</label>
+            <input type="text" id="c-nome" autocomplete="name" placeholder="Como quer ser tratado" required>
+          </div>
+          <div class="campo">
+            <label for="c-email">Email</label>
+            <input type="email" id="c-email" autocomplete="email" placeholder="voce@exemplo.co.mz" required>
+          </div>
+          <div class="campo olho">
+            <label for="c-pass">Password</label>
+            <input type="password" id="c-pass" autocomplete="new-password" placeholder="Pelo menos 8 caracteres" required>
+            <button type="button" data-olho="c-pass" aria-label="Mostrar a password">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+          </div>
+          <button type="submit" class="botao" id="b-criar">Criar conta</button>
+        </form>
+        <div class="ligacoes"><a data-ir="entrar">Já tenho conta</a></div>
+      </div>
+
+      <!-- recuperar -->
+      <div class="ecra" id="ecra-recuperar">
+        <h1>Recuperar a password</h1>
+        <p class="diz">Escreva o email da conta. Enviamos-lhe uma ligação para definir uma nova.</p>
+        <form id="f-recuperar" novalidate>
+          <div class="campo">
+            <label for="r-email">Email</label>
+            <input type="email" id="r-email" autocomplete="email" placeholder="voce@exemplo.co.mz" required>
+          </div>
+          <button type="submit" class="botao" id="b-recuperar">Enviar a ligação</button>
+        </form>
+        <div class="ligacoes"><a data-ir="entrar">Voltar</a></div>
+      </div>
+
+      <!-- password nova, vinda da ligação do email -->
+      <div class="ecra" id="ecra-nova">
+        <h1>Nova password</h1>
+        <p class="diz">Escolha uma password nova. Fica logo a valer.</p>
+        <form id="f-nova" novalidate>
+          <div class="campo olho">
+            <label for="n-pass">Nova password</label>
+            <input type="password" id="n-pass" autocomplete="new-password" placeholder="Pelo menos 8 caracteres" required>
+            <button type="button" data-olho="n-pass" aria-label="Mostrar a password">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+          </div>
+          <button type="submit" class="botao" id="b-nova">Guardar e entrar</button>
+        </form>
+      </div>
+
+      <!-- confirme o email -->
+      <div class="ecra" id="ecra-confirme">
+        <h1>Falta confirmar o email</h1>
+        <p class="diz">Enviámos uma mensagem para:</p>
+        <div class="correio" id="confirme-email"></div>
+        <p class="diz" style="margin-top:16px">Abra-a e carregue na ligação. Se não aparecer em poucos minutos, veja o lixo electrónico.</p>
+        <button type="button" class="botao" id="b-reenviar">Enviar outra vez</button>
+        <div class="ligacoes"><a data-ir="entrar">Voltar a entrar</a></div>
+      </div>
+
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+'use strict';
+
+/* ============================================================
+   CONFIGURAÇÃO — editar só estas linhas
+   ============================================================ */
+
+var CFG = {
+  SUPABASE: 'https://ucykztlvxlfojgxajfet.supabase.co',
+  CHAVE:    'sb_publishable_oX1qRirEF0KiUp0uf8hTHA_ZB35TML6',
+  DEPOIS:   '/dashboard',          // para onde vai quem entra
+  ESTA:     window.location.origin + window.location.pathname
+};
+
+var AUTH = CFG.SUPABASE + '/auth/v1';
+var GUARDA = 'bs_sessao';
+
+function $(id) { return document.getElementById(id); }
+
+/* ============================================================
+   O FECHO
+
+   O puxador desce conforme a pessoa preenche. Não é enfeite:
+   mostra em que ponto do formulário vai, e quando entra, fecha.
+   ============================================================ */
+
+var FASES = { parado: 14, meio: 48, quase: 76, fechado: 97 };
+
+function fecho(fase) {
+  var p = $('puxador');
+  var valor = (FASES[fase] || FASES.parado) + '%';
+  if (window.matchMedia('(max-width: 860px)').matches) {
+    p.style.left = valor; p.style.top = '50%';
+  } else {
+    p.style.top = valor; p.style.left = '50%';
+  }
+}
+
+/* No telemóvel os dentes deitam-se. */
+function orientarFecho() {
+  var estreito = window.matchMedia('(max-width: 860px)').matches;
+  $('fita-fundo').setAttribute('fill', estreito ? 'url(#dentes-h)' : 'url(#dentes)');
+  fecho(faseActual);
+}
+
+var faseActual = 'parado';
+function irFase(f) { faseActual = f; fecho(f); }
+
+/* ============================================================
+   RECADOS
+   ============================================================ */
+
+function recado(texto, tipo) {
+  var r = $('recado');
+  if (!texto) { r.className = 'recado'; r.textContent = ''; return; }
+  r.className = 'recado mostra ' + (tipo || 'mau');
+  r.textContent = texto;
+}
+
+/* O Supabase responde em inglês e com termos que não dizem nada
+   a quem está do outro lado. Isto traduz para o que a pessoa
+   precisa de saber e de fazer a seguir. */
+function emPortugues(mensagem, estado) {
+  var m = String(mensagem || '').toLowerCase();
+
+  if (m.indexOf('invalid login') !== -1 || m.indexOf('invalid credentials') !== -1) {
+    return 'Email ou password errados.';
+  }
+  if (m.indexOf('email not confirmed') !== -1) {
+    return 'Falta confirmar o email. Procure a mensagem que lhe enviámos.';
+  }
+  if (m.indexOf('already registered') !== -1 || m.indexOf('already been registered') !== -1) {
+    return 'Já existe uma conta com este email. Entre, ou recupere a password.';
+  }
+  if (m.indexOf('password should be') !== -1 || m.indexOf('password is too short') !== -1) {
+    return 'A password precisa de pelo menos 8 caracteres.';
+  }
+  if (m.indexOf('rate limit') !== -1 || estado === 429) {
+    return 'Demasiadas tentativas seguidas. Espere um minuto e tente de novo.';
+  }
+  if (m.indexOf('unable to validate email') !== -1 || m.indexOf('invalid email') !== -1) {
+    return 'Esse email não parece válido.';
+  }
+  if (m.indexOf('token has expired') !== -1 || m.indexOf('expired') !== -1) {
+    return 'Essa ligação já expirou. Peça outra.';
+  }
+  if (m.indexOf('failed to fetch') !== -1 || m.indexOf('networkerror') !== -1) {
+    return 'Não consegui falar com o servidor. Veja a ligação à internet.';
+  }
+  return mensagem || 'Não consegui. Tente outra vez.';
+}
+
+/* ============================================================
+   FALAR COM O SUPABASE
+   ============================================================ */
+
+async function auth(rota, corpo, token) {
+  var cabecalhos = { 'apikey': CFG.CHAVE, 'Content-Type': 'application/json' };
+  if (token) cabecalhos['Authorization'] = 'Bearer ' + token;
+
+  var resposta = await fetch(AUTH + rota, {
+    method: 'POST',
+    headers: cabecalhos,
+    body: JSON.stringify(corpo || {})
+  });
+
+  var dados = {};
+  try { dados = await resposta.json(); } catch (e) { dados = {}; }
+
+  if (!resposta.ok) {
+    var erro = new Error(dados.msg || dados.error_description || dados.message || dados.error || '');
+    erro.estado = resposta.status;
+    throw erro;
+  }
+  return dados;
+}
+
+function guardarSessao(dados) {
+  try {
+    localStorage.setItem(GUARDA, JSON.stringify({
+      access_token:  dados.access_token,
+      refresh_token: dados.refresh_token,
+      expira:        Date.now() + (Number(dados.expires_in || 3600) * 1000),
+      utilizador:    dados.user || null
+    }));
+  } catch (e) { /* navegação privada: segue sem guardar */ }
+}
+
+function entrar() {
+  irFase('fechado');
+  setTimeout(function () { window.location.href = CFG.DEPOIS; }, 620);
+}
+
+/* ============================================================
+   ECRÃS
+   ============================================================ */
+
+function mostrar(nome) {
+  var todos = document.querySelectorAll('.ecra');
+  for (var i = 0; i < todos.length; i++) todos[i].classList.remove('activo');
+  $('ecra-' + nome).classList.add('activo');
+  recado('');
+  irFase(nome === 'entrar' ? 'parado' : 'meio');
+
+  var primeiro = $('ecra-' + nome).querySelector('input');
+  if (primeiro && window.innerWidth > 860) primeiro.focus();
+}
+
+document.addEventListener('click', function (e) {
+  var ir = e.target.closest('[data-ir]');
+  if (ir) { e.preventDefault(); mostrar(ir.getAttribute('data-ir')); return; }
+
+  var olho = e.target.closest('[data-olho]');
+  if (olho) {
+    var campo = $(olho.getAttribute('data-olho'));
+    var escondida = campo.type === 'password';
+    campo.type = escondida ? 'text' : 'password';
+    olho.setAttribute('aria-label', escondida ? 'Esconder a password' : 'Mostrar a password');
+  }
+});
+
+/* O puxador acompanha quem escreve. */
+document.addEventListener('input', function (e) {
+  if (e.target.tagName !== 'INPUT') return;
+  var ecra = e.target.closest('.ecra');
+  var campos = ecra.querySelectorAll('input');
+  var cheios = 0;
+  for (var i = 0; i < campos.length; i++) if (campos[i].value.trim()) cheios++;
+  irFase(cheios === 0 ? 'parado' : (cheios >= campos.length ? 'quase' : 'meio'));
+});
+
+function ocupado(botao, sim, textoNormal) {
+  botao.disabled = sim;
+  botao.textContent = sim ? 'Um momento…' : textoNormal;
+}
+
+/* ============================================================
+   ENTRAR
+   ============================================================ */
+
+$('f-entrar').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  var email = $('e-email').value.trim().toLowerCase();
+  var pass  = $('e-pass').value;
+
+  if (!email || !pass) return recado('Escreva o email e a password.');
+
+  ocupado($('b-entrar'), true, 'Entrar');
+  recado('');
+  try {
+    var dados = await auth('/token?grant_type=password', { email: email, password: pass });
+    guardarSessao(dados);
+    entrar();
+  } catch (err) {
+    ocupado($('b-entrar'), false, 'Entrar');
+    irFase('quase');
+
+    /* Email por confirmar não é um erro da pessoa: é um passo
+       que falta, e tem um ecrã próprio. */
+    if (String(err.message).toLowerCase().indexOf('email not confirmed') !== -1) {
+      $('confirme-email').textContent = email;
+      mostrar('confirme');
+      recado('Falta confirmar o email antes de entrar.', 'aviso');
+      return;
+    }
+    recado(emPortugues(err.message, err.estado));
+  }
+});
+
+/* ============================================================
+   CRIAR CONTA
+   ============================================================ */
+
+$('f-criar').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  var nome  = $('c-nome').value.trim();
+  var email = $('c-email').value.trim().toLowerCase();
+  var pass  = $('c-pass').value;
+
+  if (!nome)  return recado('Escreva o seu nome.');
+  if (!email) return recado('Escreva o email.');
+  if (pass.length < 8) return recado('A password precisa de pelo menos 8 caracteres.');
+
+  ocupado($('b-criar'), true, 'Criar conta');
+  recado('');
+  try {
+    await auth('/signup', {
+      email: email, password: pass,
+      data: { full_name: nome },
+      gotrue_meta_security: {}
+    });
+    $('confirme-email').textContent = email;
+    mostrar('confirme');
+    recado('Conta criada. Falta confirmar o email.', 'bom');
+  } catch (err) {
+    recado(emPortugues(err.message, err.estado));
+  } finally {
+    ocupado($('b-criar'), false, 'Criar conta');
+  }
+});
+
+$('b-reenviar').addEventListener('click', async function () {
+  var email = $('confirme-email').textContent.trim();
+  if (!email) return;
+  ocupado($('b-reenviar'), true, 'Enviar outra vez');
+  try {
+    await auth('/resend', { type: 'signup', email: email });
+    recado('Enviámos outra. Veja também o lixo electrónico.', 'bom');
+  } catch (err) {
+    recado(emPortugues(err.message, err.estado));
+  } finally {
+    ocupado($('b-reenviar'), false, 'Enviar outra vez');
+  }
+});
+
+/* ============================================================
+   RECUPERAR
+   ============================================================ */
+
+$('f-recuperar').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  var email = $('r-email').value.trim().toLowerCase();
+  if (!email) return recado('Escreva o email.');
+
+  ocupado($('b-recuperar'), true, 'Enviar a ligação');
+  try {
+    await auth('/recover', { email: email }, null);
+    recado('Se existir conta com esse email, a ligação já vai a caminho.', 'bom');
+  } catch (err) {
+    /* Nunca dizer se o email existe ou não: isso deixaria
+       descobrir quem tem conta aqui, um a um. */
+    if (err.estado === 429) recado(emPortugues(err.message, err.estado));
+    else recado('Se existir conta com esse email, a ligação já vai a caminho.', 'bom');
+  } finally {
+    ocupado($('b-recuperar'), false, 'Enviar a ligação');
+  }
+});
+
+/* ============================================================
+   PASSWORD NOVA
+
+   O Supabase devolve a pessoa a esta página com o token na
+   parte do endereço depois do #. Essa parte nunca chega ao
+   servidor, que é o que torna isto seguro.
+   ============================================================ */
+
+var tokenRecuperar = null;
+
+function lerEndereco() {
+  var pedaco = window.location.hash.replace(/^#/, '');
+  if (!pedaco) return;
+
+  var p = new URLSearchParams(pedaco);
+  var tipo = p.get('type');
+  var token = p.get('access_token');
+  var erroDescrito = p.get('error_description');
+
+  /* Limpar já: o token não deve ficar na barra de endereço nem
+     no histórico. */
+  history.replaceState(null, '', CFG.ESTA);
+
+  if (erroDescrito) { recado(emPortugues(erroDescrito), 'mau'); return; }
+  if (!token) return;
+
+  if (tipo === 'recovery') {
+    tokenRecuperar = token;
+    mostrar('nova');
+    return;
+  }
+  if (tipo === 'signup' || tipo === 'magiclink' || tipo === 'invite') {
+    guardarSessao({
+      access_token: token,
+      refresh_token: p.get('refresh_token'),
+      expires_in: p.get('expires_in')
+    });
+    recado('Email confirmado. A entrar…', 'bom');
+    entrar();
+  }
+}
+
+$('f-nova').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  var pass = $('n-pass').value;
+  if (pass.length < 8) return recado('A password precisa de pelo menos 8 caracteres.');
+  if (!tokenRecuperar) return recado('Essa ligação já não serve. Peça outra.');
+
+  ocupado($('b-nova'), true, 'Guardar e entrar');
+  try {
+    var resposta = await fetch(AUTH + '/user', {
+      method: 'PUT',
+      headers: {
+        'apikey': CFG.CHAVE,
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + tokenRecuperar
+      },
+      body: JSON.stringify({ password: pass })
+    });
+    var dados = {};
+    try { dados = await resposta.json(); } catch (x) {}
+    if (!resposta.ok) {
+      var err = new Error(dados.msg || dados.message || dados.error_description || '');
+      err.estado = resposta.status;
+      throw err;
+    }
+    guardarSessao({ access_token: tokenRecuperar, expires_in: 3600, user: dados });
+    recado('Password trocada.', 'bom');
+    entrar();
+  } catch (err) {
+    ocupado($('b-nova'), false, 'Guardar e entrar');
+    recado(emPortugues(err.message, err.estado));
+  }
+});
+
+/* ============================================================
+   ARRANQUE
+   ============================================================ */
+
+/* Quem já tem sessão válida não precisa de passar por aqui. */
+function jaEntrou() {
+  try {
+    var s = JSON.parse(localStorage.getItem(GUARDA) || 'null');
+    return !!(s && s.access_token && s.expira > Date.now() + 60000);
+  } catch (e) { return false; }
+}
+
+window.addEventListener('resize', orientarFecho);
+orientarFecho();
+lerEndereco();
+
+if (!tokenRecuperar && jaEntrou() && !window.location.hash) {
+  window.location.replace(CFG.DEPOIS);
+}
+
+})();
+</script>
+</body>
+</html>

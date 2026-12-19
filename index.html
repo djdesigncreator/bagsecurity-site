@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bag Security — Segurança primeiro, hospedagem depois</title>
+<meta name="description" content="Hospedagem de ficheiros feita em Moçambique. Guarde, partilhe e envie documentos, fotografias e vídeos. Pague por M-Pesa, e-Mola ou cartão.">
+<meta name="theme-color" content="#14582A">
+
+<meta property="og:title" content="Bag Security">
+<meta property="og:description" content="Segurança primeiro, hospedagem depois. Os seus ficheiros, em Moçambique.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://bag-security.com/">
+<meta property="og:locale" content="pt_MZ">
+
+<link rel="icon" href="dashboard/icone-192.png">
+<link rel="apple-touch-icon" href="dashboard/icone-192.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --verde:#14582A; --floresta:#1E6B33; --lima:#7AC423; --lima-esc:#66A81A;
+    --lima-suave:#EEF8E2; --fundo:#F4F8F1; --branco:#fff;
+    --tinta:#12281A; --suave:#5F7565; --linha:#E2EBDC;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    font-family:'Public Sans',system-ui,sans-serif;
+    background:var(--fundo); color:var(--tinta);
+    line-height:1.6; -webkit-font-smoothing:antialiased;
+  }
+  .env{width:min(1080px,100% - 2.5rem); margin-inline:auto}
+
+  /* ---------- barra ---------- */
+  .topo{position:sticky; top:0; z-index:20; background:rgba(20,88,42,.97); backdrop-filter:blur(8px)}
+  .topo .env{display:flex; align-items:center; gap:1rem; padding:.9rem 0}
+  .marca{display:flex; align-items:center; gap:.6rem; color:#fff; text-decoration:none;
+    font-family:'Outfit',sans-serif; font-weight:800; font-size:1.15rem; letter-spacing:-.01em}
+  .marca span{color:var(--lima)}
+  .topo nav{margin-left:auto; display:flex; align-items:center; gap:.4rem}
+  .lig{color:#CFE3D4; text-decoration:none; font-weight:500; font-size:.95rem;
+    padding:.5rem .75rem; border-radius:8px}
+  .lig:hover{color:#fff; background:rgba(255,255,255,.08)}
+  .btn{display:inline-block; text-decoration:none; font-weight:600; border-radius:10px;
+    padding:.68rem 1.25rem; transition:transform .12s ease, background .15s ease}
+  .btn:active{transform:translateY(1px)}
+  .btn-lima{background:var(--lima); color:#0C2A12}
+  .btn-lima:hover{background:var(--lima-esc)}
+  .btn-linha{border:1.5px solid rgba(255,255,255,.35); color:#fff}
+  .btn-linha:hover{border-color:var(--lima); color:var(--lima)}
+
+  /* ---------- herói ---------- */
+  .heroi{background:var(--verde); color:#fff; padding:clamp(3rem,9vw,6rem) 0 0; overflow:hidden}
+  .heroi .env{display:grid; gap:clamp(2rem,5vw,3.5rem); grid-template-columns:1fr}
+  @media(min-width:900px){ .heroi .env{grid-template-columns:1.05fr .95fr; align-items:center} }
+  .selo{display:inline-flex; align-items:center; gap:.5rem; background:rgba(122,196,35,.16);
+    border:1px solid rgba(122,196,35,.35); color:var(--lima);
+    font-size:.82rem; font-weight:600; padding:.35rem .8rem; border-radius:999px; margin-bottom:1.1rem}
+  .selo i{width:6px;height:6px;border-radius:50%;background:var(--lima);display:block}
+  h1{font-family:'Outfit',sans-serif; font-weight:800; letter-spacing:-.025em;
+    font-size:clamp(2.1rem,5.5vw,3.5rem); line-height:1.08; margin-bottom:1rem}
+  h1 em{font-style:normal; color:var(--lima)}
+  .sub{color:#C9DFD0; font-size:clamp(1rem,2vw,1.12rem); max-width:46ch; margin-bottom:1.8rem}
+  .accoes{display:flex; flex-wrap:wrap; gap:.7rem; margin-bottom:1.5rem}
+  .tranquilo{display:flex; flex-wrap:wrap; gap:1.1rem; color:#9FBFA8; font-size:.88rem}
+  .tranquilo b{color:#fff; font-weight:600}
+
+  /* ---------- fecho de correr ---------- */
+  .fecho{display:block; width:100%; height:auto; max-width:420px; margin-inline:auto;
+    filter:drop-shadow(0 18px 40px rgba(0,0,0,.33))}
+  .dente{animation:subir .9s cubic-bezier(.2,.8,.3,1) backwards}
+  @keyframes subir{from{opacity:0; transform:translateY(10px)}to{opacity:1}}
+  @media(prefers-reduced-motion:reduce){ .dente{animation:none} }
+
+  .onda{display:block; width:100%; height:auto; margin-top:-1px}
+
+  /* ---------- faixa clara ---------- */
+  .faixa{padding:clamp(3rem,7vw,5rem) 0}
+  .titulo{font-family:'Outfit',sans-serif; font-weight:700; letter-spacing:-.02em;
+    font-size:clamp(1.5rem,3.4vw,2.1rem); margin-bottom:.6rem}
+  .intro{color:var(--suave); max-width:54ch; margin-bottom:2.2rem}
+  .grelha{display:grid; gap:1rem; grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+  .cartao{background:var(--branco); border:1px solid var(--linha); border-radius:14px; padding:1.4rem}
+  .cartao h3{font-family:'Outfit',sans-serif; font-weight:700; font-size:1.05rem; margin-bottom:.4rem}
+  .cartao p{color:var(--suave); font-size:.94rem}
+  .icone{width:38px;height:38px;border-radius:10px;background:var(--lima-suave);
+    display:grid;place-items:center;margin-bottom:.85rem}
+  .icone svg{width:20px;height:20px;stroke:var(--floresta);fill:none;stroke-width:1.9;
+    stroke-linecap:round;stroke-linejoin:round}
+
+  /* ---------- pagamento ---------- */
+  .pag{background:var(--lima-suave); border-top:1px solid var(--linha); border-bottom:1px solid var(--linha)}
+  .pag .env{padding:clamp(2.2rem,5vw,3.2rem) 0; display:flex; flex-wrap:wrap;
+    align-items:center; gap:1.4rem; justify-content:space-between}
+  .meios{display:flex; flex-wrap:wrap; gap:.55rem}
+  .meio{background:var(--branco); border:1px solid var(--linha); border-radius:9px;
+    padding:.5rem .95rem; font-weight:600; font-size:.9rem; color:var(--floresta)}
+
+  /* ---------- rodapé ---------- */
+  footer{background:var(--verde); color:#A9C6B2; padding:2.6rem 0 2rem; font-size:.9rem}
+  footer .env{display:flex; flex-wrap:wrap; gap:1.2rem; justify-content:space-between; align-items:center}
+  footer a{color:#CFE3D4; text-decoration:none}
+  footer a:hover{color:var(--lima)}
+  .contactos{display:flex; flex-wrap:wrap; gap:1.2rem}
+  :focus-visible{outline:3px solid var(--lima); outline-offset:3px; border-radius:8px}
+</style>
+</head>
+<body>
+
+<header class="topo">
+  <div class="env">
+    <a class="marca" href="/">Bag<span>Security</span></a>
+    <nav>
+      <a class="lig" href="#porque">Porquê</a>
+      <a class="btn btn-linha" href="/login.html">Entrar</a>
+    </nav>
+  </div>
+</header>
+
+<section class="heroi">
+  <div class="env">
+    <div>
+      <span class="selo"><i></i> Feito em Moçambique</span>
+      <h1>Segurança primeiro,<br><em>hospedagem depois.</em></h1>
+      <p class="sub">
+        Guarde os seus documentos, fotografias e vídeos num sítio que é seu.
+        Partilhe por link com prazo e password, envie a quem precisa, e pague
+        como já paga tudo o resto.
+      </p>
+      <div class="accoes">
+        <a class="btn btn-lima" href="/login.html">Criar conta</a>
+        <a class="btn btn-linha" href="/login.html">Já tenho conta</a>
+      </div>
+      <div class="tranquilo">
+        <span><b>2 GB</b> grátis para começar</span>
+        <span><b>Sem cartão</b> para experimentar</span>
+      </div>
+    </div>
+
+    <div>
+      <!-- O fecho de correr: a marca da casa. Fechar é guardar. -->
+      <svg class="fecho" viewBox="0 0 260 300" role="img" aria-label="Um fecho de correr fechado">
+        <defs>
+          <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#9FDC4A"/><stop offset="1" stop-color="#5E9E16"/>
+          </linearGradient>
+        </defs>
+        <!-- tecido -->
+        <rect x="14"  y="10" width="96" height="280" rx="14" fill="#0E4220"/>
+        <rect x="150" y="10" width="96" height="280" rx="14" fill="#0E4220"/>
+        <!-- dentes, encaixados em cima do cursor e abertos em baixo -->
+        <g id="dentes"></g>
+        <!-- cursor -->
+        <g transform="translate(130,196)">
+          <rect x="-26" y="-22" width="52" height="54" rx="12" fill="url(#metal)"/>
+          <rect x="-15" y="-11" width="30" height="20" rx="6" fill="#0E4220" opacity=".55"/>
+          <path d="M0 32 q0 26 -17 34 q17 6 17 22 q0 -16 17 -22 q-17 -8 -17 -34 z" fill="url(#metal)"/>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <svg class="onda" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0,90 C360,10 1080,10 1440,90 L1440,90 L0,90 Z" fill="#F4F8F1"/>
+  </svg>
+</section>
+
+<section class="faixa" id="porque">
+  <div class="env">
+    <h2 class="titulo">O que o Bag Security faz</h2>
+    <p class="intro">
+      Não é só um sítio onde se largam ficheiros. É onde eles ficam
+      arrumados, acessíveis de qualquer telemóvel, e só de quem você deixar.
+    </p>
+
+    <div class="grelha">
+      <article class="cartao">
+        <div class="icone"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg></div>
+        <h3>Tudo o que envia</h3>
+        <p>Documentos, fotografias, música e vídeo. Os vídeos ficam prontos a ver sem descarregar.</p>
+      </article>
+
+      <article class="cartao">
+        <div class="icone"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 007 0l3-3a5 5 0 00-7-7l-1 1"/><path d="M14 11a5 5 0 00-7 0l-3 3a5 5 0 007 7l1-1"/></svg></div>
+        <h3>Partilha com rédea</h3>
+        <p>Um link com prazo, password e limite de descargas. Quando acaba, acaba — mesmo para quem já o tinha.</p>
+      </article>
+
+      <article class="cartao">
+        <div class="icone"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M9 15h6M9 11h3"/></svg></div>
+        <h3>Edite sem descarregar</h3>
+        <p>Abra e altere documentos, folhas de cálculo e apresentações dentro do browser.</p>
+      </article>
+
+      <article class="cartao">
+        <div class="icone"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></div>
+        <h3>Só de quem deixar</h3>
+        <p>Cada ficheiro tem um endereço que expira sozinho. Nada fica aberto ao acaso.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="pag">
+  <div class="env">
+    <div>
+      <h2 class="titulo" style="margin-bottom:.3rem">Pague como já paga</h2>
+      <p style="color:var(--suave);margin:0">Sem conta bancária estrangeira, sem voltas.</p>
+    </div>
+    <div class="meios">
+      <span class="meio">M-Pesa</span>
+      <span class="meio">e-Mola</span>
+      <span class="meio">Visa</span>
+      <span class="meio">Mastercard</span>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="env">
+    <div>
+      <a class="marca" href="/" style="font-size:1rem">Bag<span>Security</span></a>
+      <p style="margin-top:.4rem">DJ Design Creator Su Lda · Moçambique</p>
+    </div>
+    <div class="contactos">
+      <a href="mailto:geral@bag-security.com">geral@bag-security.com</a>
+      <a href="tel:+258851711177">+258 85 17 111 77</a>
+      <a href="/login.html">Entrar</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* Os dentes do fecho. Desenhados aqui para não repetir 40 vezes
+   o mesmo <rect> à mão no documento. Acima do cursor estão
+   encaixados ao meio; abaixo, afastados para cada lado. */
+(function () {
+  var alvo = document.getElementById('dentes');
+  if (!alvo) return;
+  var ns = 'http://www.w3.org/2000/svg';
+  var cursor = 196, passo = 20;
+
+  function dente(x, y, largura) {
+    var d = document.createElementNS(ns, 'rect');
+    d.setAttribute('x', x);
+    d.setAttribute('y', y);
+    d.setAttribute('width', largura);
+    d.setAttribute('height', 11);
+    d.setAttribute('rx', 5);
+    d.setAttribute('fill', 'url(#metal)');
+    d.setAttribute('class', 'dente');
+    d.style.animationDelay = (y * 1.6) + 'ms';
+    alvo.appendChild(d);
+    return d;
+  }
+
+  var linha = 0;
+  for (var y = 24; y < 290; y += passo) {
+    if (y < cursor - 14) {
+      /* Fechado: um dente por linha, atravessando o meio e
+         alternando de que lado nasce. E o engate que se ve num
+         fecho fechado — duas colunas lado a lado liam-se como
+         dois fechos abertos encostados. */
+      dente(linha % 2 ? 94 : 86, y, 80);
+    } else {
+      /* Aberto: cada lado recolhido ao seu tecido. */
+      dente(56, y, 46);
+      dente(158, y, 46);
+    }
+    linha++;
+  }
+})();
+</script>
+
+</body>
+</html>
