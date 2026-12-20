@@ -368,6 +368,10 @@ var CFG = {
 };
 
 var AUTH = CFG.SUPABASE + '/auth/v1';
+
+/* As rotas que fazem o Supabase mandar um email com link.
+   Só estas levam redirect_to; nas outras seria ruído. */
+var ROTAS_DE_VOLTA = { '/signup': true, '/recover': true, '/resend': true };
 var GUARDA = 'bs_sessao';
 
 function $(id) { return document.getElementById(id); }
@@ -453,7 +457,21 @@ async function auth(rota, corpo, token) {
   var cabecalhos = { 'apikey': CFG.CHAVE, 'Content-Type': 'application/json' };
   if (token) cabecalhos['Authorization'] = 'Bearer ' + token;
 
-  var resposta = await fetch(AUTH + rota, {
+  /* Para onde o link do email traz a pessoa de volta.
+
+     Sem isto, o Supabase usa o "Site URL" do projecto — que e um
+     so para o projecto inteiro, e este projecto e partilhado com
+     outra aplicacao. Duas aplicacoes a disputar um campo acaba
+     sempre com uma delas partida. Dizendo-o aqui, cada pagina
+     manda as pessoas de volta a si propria.
+
+     O endereco tem de constar da lista de Redirect URLs do
+     Supabase, senao e ignorado por seguranca. */
+  var destino = ROTAS_DE_VOLTA[rota];
+  var endereco = AUTH + rota +
+    (destino ? '?redirect_to=' + encodeURIComponent(CFG.ESTA) : '');
+
+  var resposta = await fetch(endereco, {
     method: 'POST',
     headers: cabecalhos,
     body: JSON.stringify(corpo || {})
