@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ficheiro partilhado · Bag Security</title>
+<meta name="theme-color" content="#14582A">
+<!-- Pagina publica de um ficheiro de outra pessoa: nao deve
+     aparecer em pesquisas nem ser pre-visualizada por fora. -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+
+<link rel="icon" href="dashboard/icone-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --verde:#14582A; --floresta:#1E6B33; --lima:#7AC423; --lima-esc:#66A81A;
+    --lima-suave:#EEF8E2; --fundo:#F4F8F1; --branco:#fff;
+    --tinta:#12281A; --suave:#5F7565; --linha:#E2EBDC;
+    --ambar:#D08700; --vermelho:#C0392B;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Public Sans',system-ui,sans-serif;
+    background:var(--fundo); color:var(--tinta); line-height:1.6;
+    min-height:100dvh; display:flex; flex-direction:column;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--floresta)}
+  .env{width:min(680px,100% - 2rem); margin-inline:auto}
+
+  header{background:var(--verde); padding:.9rem 0}
+  header .env{display:flex; align-items:center; justify-content:space-between; gap:1rem}
+  .marca{display:flex; align-items:center; gap:.55rem; color:#fff; text-decoration:none;
+    font-family:'Outfit',sans-serif; font-weight:800; font-size:1.05rem; letter-spacing:-.01em}
+  .marca span{color:var(--lima)}
+  .cabeca-nota{color:#9FBFA8; font-size:.82rem}
+
+  main{flex:1; display:flex; align-items:center; padding:clamp(1.5rem,5vw,3rem) 0}
+  .caixa{background:var(--branco); border:1px solid var(--linha); border-radius:18px;
+    overflow:hidden; box-shadow:0 1px 2px rgba(18,40,26,.04), 0 12px 32px rgba(18,40,26,.06)}
+
+  /* ---------- pré-visualização ---------- */
+  .vista{background:#0E2C19; display:grid; place-items:center; min-height:200px; position:relative}
+  .vista img, .vista video{display:block; max-width:100%; max-height:58vh; object-fit:contain}
+  .vista audio{width:min(100%,520px); margin:2.5rem 1.2rem}
+  .simbolo{display:grid; place-items:center; gap:.6rem; padding:3rem 1rem; color:#8FB69A}
+  .simbolo svg{width:54px;height:54px;stroke:var(--lima);fill:none;stroke-width:1.6;
+    stroke-linecap:round;stroke-linejoin:round}
+  .simbolo b{font-family:'Outfit',sans-serif; font-weight:700; color:#D8EBDD;
+    font-size:.95rem; text-transform:uppercase; letter-spacing:.08em}
+
+  /* ---------- corpo ---------- */
+  .corpo{padding:clamp(1.2rem,4vw,1.8rem)}
+  h1{font-family:'Outfit',sans-serif; font-weight:700; letter-spacing:-.02em;
+    font-size:clamp(1.15rem,3.2vw,1.45rem); line-height:1.25; word-break:break-word; margin-bottom:.35rem}
+  .meta{color:var(--suave); font-size:.92rem; display:flex; flex-wrap:wrap; gap:.5rem .9rem; margin-bottom:1.3rem}
+  .meta b{color:var(--tinta); font-weight:600}
+
+  .btn{display:inline-flex; align-items:center; justify-content:center; gap:.55rem;
+    font:inherit; font-weight:600; border:0; border-radius:11px; cursor:pointer;
+    padding:.85rem 1.4rem; text-decoration:none; transition:background .15s, transform .12s}
+  .btn:active{transform:translateY(1px)}
+  .btn[disabled]{opacity:.6; cursor:default}
+  .btn-lima{background:var(--lima); color:#0C2A12; width:100%}
+  .btn-lima:hover:not([disabled]){background:var(--lima-esc)}
+  .btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;
+    stroke-linecap:round;stroke-linejoin:round}
+
+  .contagem{margin-top:.8rem; font-size:.86rem; color:var(--suave); text-align:center}
+  .contagem.pouco{color:var(--ambar); font-weight:600}
+
+  /* ---------- password ---------- */
+  .fechado{padding:clamp(1.6rem,5vw,2.4rem); text-align:center}
+  .cadeado{width:46px;height:46px;margin:0 auto .9rem;display:grid;place-items:center;
+    background:var(--lima-suave); border-radius:13px}
+  .cadeado svg{width:22px;height:22px;stroke:var(--floresta);fill:none;stroke-width:1.9;
+    stroke-linecap:round;stroke-linejoin:round}
+  .fechado h2{font-family:'Outfit',sans-serif; font-weight:700; font-size:1.15rem; margin-bottom:.3rem}
+  .fechado p{color:var(--suave); font-size:.93rem; margin-bottom:1.3rem}
+  .campo{display:block; width:100%; font:inherit; padding:.8rem .9rem; margin-bottom:.8rem;
+    border:1.5px solid var(--linha); border-radius:11px; background:var(--fundo); color:var(--tinta)}
+  .campo:focus{outline:0; border-color:var(--lima); background:#fff}
+
+  /* ---------- estados ---------- */
+  .recado{margin-top:.9rem; font-size:.9rem; border-radius:10px; padding:.7rem .9rem; display:none}
+  .recado.mau{display:block; background:#FDEDEA; color:var(--vermelho)}
+  .recado.bom{display:block; background:var(--lima-suave); color:var(--floresta)}
+
+  .aviso{padding:clamp(2rem,6vw,3rem); text-align:center}
+  .aviso .sinal{width:52px;height:52px;margin:0 auto 1rem;display:grid;place-items:center;
+    background:#FDEDEA; border-radius:14px}
+  .aviso .sinal svg{width:25px;height:25px;stroke:var(--vermelho);fill:none;stroke-width:1.9;
+    stroke-linecap:round;stroke-linejoin:round}
+  .aviso h2{font-family:'Outfit',sans-serif; font-weight:700; font-size:1.2rem; margin-bottom:.4rem}
+  .aviso p{color:var(--suave); max-width:40ch; margin:0 auto 1.4rem}
+
+  .esqueleto{padding:3rem; text-align:center; color:var(--suave)}
+  .roda{width:26px;height:26px;margin:0 auto .8rem;border:3px solid var(--linha);
+    border-top-color:var(--lima); border-radius:50%; animation:gira .8s linear infinite}
+  @keyframes gira{to{transform:rotate(360deg)}}
+  @media(prefers-reduced-motion:reduce){ .roda{animation-duration:2.4s} }
+
+  footer{padding:1.4rem 0 2rem; text-align:center; color:var(--suave); font-size:.85rem}
+  footer a{color:var(--floresta); font-weight:600; text-decoration:none}
+  footer a:hover{text-decoration:underline}
+  :focus-visible{outline:3px solid var(--lima); outline-offset:2px; border-radius:8px}
+  [hidden]{display:none !important}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="env">
+    <a class="marca" href="/">Bag<span>Security</span></a>
+    <span class="cabeca-nota">Ficheiro partilhado</span>
+  </div>
+</header>
+
+<main>
+  <div class="env">
+    <div class="caixa" id="caixa">
+
+      <!-- a carregar -->
+      <div class="esqueleto" id="e-carregar">
+        <div class="roda"></div>
+        A abrir a ligação…
+      </div>
+
+      <!-- pede password -->
+      <div class="fechado" id="e-password" hidden>
+        <div class="cadeado">
+          <svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>
+        </div>
+        <h2>Este ficheiro tem password</h2>
+        <p>Quem partilhou protegeu-o. Escreva a password para continuar.</p>
+        <form id="f-password" novalidate>
+          <input class="campo" id="i-password" type="password" placeholder="Password"
+                 autocomplete="off" autofocus>
+          <button class="btn btn-lima" id="b-abrir" type="submit">Abrir</button>
+        </form>
+        <div class="recado" id="r-password"></div>
+      </div>
+
+      <!-- o ficheiro -->
+      <div id="e-ficheiro" hidden>
+        <div class="vista" id="vista"></div>
+        <div class="corpo">
+          <h1 id="nome">—</h1>
+          <div class="meta">
+            <span id="tamanho"></span>
+            <span id="tipo"></span>
+          </div>
+          <button class="btn btn-lima" id="b-descarregar">
+            <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+            Descarregar
+          </button>
+          <div class="contagem" id="contagem"></div>
+          <div class="recado" id="r-ficheiro"></div>
+        </div>
+      </div>
+
+      <!-- acabou -->
+      <div class="aviso" id="e-fim" hidden>
+        <div class="sinal">
+          <svg viewBox="0 0 24 24"><path d="M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>
+        </div>
+        <h2 id="fim-titulo">Esta ligação já não está disponível</h2>
+        <p id="fim-texto">Pode ter expirado, ter chegado ao limite de descargas, ou ter sido retirada por quem a partilhou.</p>
+        <a class="btn btn-lima" style="width:auto" href="/">Ir para o Bag&nbsp;Security</a>
+      </div>
+
+    </div>
+
+    <footer>
+      Guardado e partilhado com <a href="/">Bag Security</a> · Moçambique
+    </footer>
+  </div>
+</main>
+
+<script>
+/* ============================================================
+   Página pública de uma partilha.
+
+   Não há sessão nenhuma aqui: a única credencial é o token que
+   vem no endereço, e a password, se a houver.
+
+   Dois pedidos, de propósito separados:
+     /link           abre a página e mostra o que é o ficheiro
+     /link-download  entrega o ficheiro e conta a descarga
+
+   Abrir não é descarregar — se o abrir contasse, bastava alguém
+   recarregar a página para gastar o limite de quem partilhou.
+   ============================================================ */
+
+var API = 'https://bagsecurity-proxy.onrender.com';
+
+var TOKEN = new URLSearchParams(location.search).get('t') || '';
+var PASS  = '';            /* guardada só em memória, nunca no endereço */
+var FICHEIRO = null;
+var MAXIMO = null;         /* limite de descargas, se a partilha tiver um */
+
+function $(id){ return document.getElementById(id); }
+
+function mostrar(qual){
+  ['e-carregar','e-password','e-ficheiro','e-fim'].forEach(function(id){
+    $(id).hidden = (id !== qual);
+  });
+}
+
+function recado(caixa, texto, tipo){
+  var el = $(caixa);
+  el.textContent = texto || '';
+  el.className = 'recado' + (texto ? ' ' + (tipo || 'mau') : '');
+}
+
+async function chamar(rota, corpo){
+  var r = await fetch(API + rota, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(corpo)
+  });
+  var dados = {};
+  try { dados = await r.json(); } catch (e) {}
+  return { estado: r.status, dados: dados };
+}
+
+/* ---------- abrir ---------- */
+
+async function abrir(password){
+  mostrar('e-carregar');
+
+  var r;
+  try {
+    r = await chamar('/link', { token: TOKEN, password: password || '' });
+  } catch (e) {
+    /* Rede abaixo, ou o container a acordar. Não é o mesmo que
+       um link morto, e dizer que morreu seria mentira. */
+    mostrar('e-fim');
+    $('fim-titulo').textContent = 'Não consegui chegar ao servidor';
+    $('fim-texto').textContent = 'Verifique a ligação à internet e tente outra vez. A ligação partilhada pode estar boa.';
+    return;
+  }
+
+  if (r.estado === 401 && r.dados.precisaPassword){
+    mostrar('e-password');
+    if (password) recado('r-password', 'Password errada. Tente outra vez.');
+    else recado('r-password', '');
+    $('i-password').focus();
+    return;
+  }
+
+  if (!r.dados.ok){
+    mostrar('e-fim');
+    return;
+  }
+
+  PASS = password || '';
+  FICHEIRO = r.dados.ficheiro || {};
+  MAXIMO = r.dados.maxDownloads || null;
+  desenhar(FICHEIRO);
+  contar(r.dados.downloads);
+  mostrar('e-ficheiro');
+}
+
+/* ---------- desenhar ---------- */
+
+/* O contador vive à parte do resto. Redesenhar a página toda só
+   para mudar um número reiniciava o vídeo a meio e ia buscar a
+   imagem outra vez. */
+function contar(descargas){
+  var el = $('contagem');
+  if (!MAXIMO){ el.textContent = ''; el.className = 'contagem'; return; }
+
+  var restam = Math.max(0, MAXIMO - (descargas || 0));
+  el.textContent = restam === 1
+    ? 'Resta 1 descarga'
+    : 'Restam ' + restam + ' de ' + MAXIMO + ' descargas';
+  el.className = 'contagem' + (restam <= 1 ? ' pouco' : '');
+
+  if (restam === 0) $('b-descarregar').disabled = true;
+}
+
+function desenhar(f){
+  $('nome').textContent = f.nome || 'Ficheiro';
+  $('tamanho').innerHTML = f.tamanho ? '<b>' + f.tamanho + '</b>' : '';
+  $('tipo').textContent = (f.extensao || '').toUpperCase();
+
+  var vista = $('vista');
+  vista.innerHTML = '';
+  var mime = String(f.mime || '');
+
+  if (mime.indexOf('image/') === 0 && f.url){
+    var img = document.createElement('img');
+    img.src = f.url; img.alt = f.nome || '';
+    img.addEventListener('error', function(){ simbolo(vista, f); });
+    vista.appendChild(img);
+
+  } else if (f.playback){
+    verVideo(vista, f);
+
+  } else if (mime.indexOf('video/') === 0 && f.url){
+    var v = document.createElement('video');
+    v.src = f.url; v.controls = true; v.preload = 'metadata';
+    if (f.miniatura) v.poster = f.miniatura;
+    vista.appendChild(v);
+
+  } else if (mime.indexOf('audio/') === 0 && f.url){
+    var a = document.createElement('audio');
+    a.src = f.url; a.controls = true; a.preload = 'metadata';
+    vista.appendChild(a);
+
+  } else {
+    simbolo(vista, f);
+  }
+}
+
+function simbolo(vista, f){
+  vista.innerHTML =
+    '<div class="simbolo">' +
+      '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg>' +
+      '<b>' + ((f.extensao || 'ficheiro').toUpperCase()) + '</b>' +
+    '</div>';
+}
+
+/* O vídeo do Stream vem em HLS. O Safari toca sozinho; os
+   outros precisam do hls.js, que só se carrega se for preciso. */
+function verVideo(vista, f){
+  var v = document.createElement('video');
+  v.controls = true; v.preload = 'metadata'; v.playsInline = true;
+  if (f.miniatura) v.poster = f.miniatura;
+  vista.appendChild(v);
+
+  if (v.canPlayType('application/vnd.apple.mpegurl')){
+    v.src = f.playback;
+    return;
+  }
+
+  var s = document.createElement('script');
+  s.src = 'https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js';
+  s.onload = function(){
+    if (window.Hls && window.Hls.isSupported()){
+      var h = new window.Hls();
+      h.loadSource(f.playback);
+      h.attachMedia(v);
+    } else if (f.url){
+      v.src = f.url;
+    } else {
+      simbolo(vista, f);
+    }
+  };
+  s.onerror = function(){ if (f.url) v.src = f.url; else simbolo(vista, f); };
+  document.head.appendChild(s);
+}
+
+/* ---------- descarregar ---------- */
+
+$('b-descarregar').addEventListener('click', async function(){
+  var b = $('b-descarregar');
+  b.disabled = true;
+  recado('r-ficheiro', '');
+
+  var r;
+  try {
+    r = await chamar('/link-download', { token: TOKEN, password: PASS });
+  } catch (e) {
+    recado('r-ficheiro', 'Não consegui chegar ao servidor. Tente outra vez.');
+    b.disabled = false;
+    return;
+  }
+
+  if (r.estado === 410){
+    recado('r-ficheiro', 'Esta ligação chegou ao limite de descargas.');
+    b.disabled = false;
+    return;
+  }
+  if (!r.dados.ok || !r.dados.url){
+    recado('r-ficheiro', r.dados.erro || 'Esta ligação já não está disponível.');
+    b.disabled = false;
+    return;
+  }
+
+  /* O endereço assinado vive poucos minutos e é de uso imediato.
+     O atributo download não atravessa domínios, por isso abre-se
+     numa aba — o browser trata do resto. */
+  window.open(r.dados.url, '_blank', 'noopener');
+
+  contar(r.dados.downloads);
+  if (!$('b-descarregar').disabled) b.disabled = false;
+  recado('r-ficheiro', 'A descarga começou. Se não abriu, permita as janelas deste site.', 'bom');
+});
+
+/* ---------- password ---------- */
+
+$('f-password').addEventListener('submit', function(ev){
+  ev.preventDefault();
+  var p = $('i-password').value;
+  if (!p) return recado('r-password', 'Escreva a password.');
+  $('b-abrir').disabled = true;
+  abrir(p).finally(function(){ $('b-abrir').disabled = false; });
+});
+
+/* ---------- arranque ---------- */
+
+if (!TOKEN){
+  mostrar('e-fim');
+  $('fim-titulo').textContent = 'Ligação incompleta';
+  $('fim-texto').textContent = 'Falta a parte que identifica o ficheiro. Confirme que copiou a ligação inteira.';
+} else {
+  abrir('');
+}
+</script>
+
+</body>
+</html>

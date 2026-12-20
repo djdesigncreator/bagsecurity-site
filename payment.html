@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pagamento · Bag Security</title>
+<meta name="theme-color" content="#14582A">
+<meta name="robots" content="noindex, nofollow">
+
+<link rel="icon" href="dashboard/icone-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --verde:#14582A; --floresta:#1E6B33; --lima:#7AC423; --lima-esc:#66A81A;
+    --lima-suave:#EEF8E2; --fundo:#F4F8F1; --branco:#fff;
+    --tinta:#12281A; --suave:#5F7565; --linha:#E2EBDC;
+    --ambar:#D08700; --vermelho:#C0392B;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Public Sans',system-ui,sans-serif;
+    background:var(--fundo); color:var(--tinta); line-height:1.6;
+    min-height:100dvh; display:flex; flex-direction:column;
+    -webkit-font-smoothing:antialiased;
+  }
+  .env{width:min(560px,100% - 2rem); margin-inline:auto}
+
+  header{background:var(--verde); padding:.9rem 0}
+  .marca{display:flex; align-items:center; gap:.55rem; color:#fff; text-decoration:none;
+    font-family:'Outfit',sans-serif; font-weight:800; font-size:1.05rem; letter-spacing:-.01em}
+  .marca span{color:var(--lima)}
+
+  main{flex:1; display:flex; align-items:center; padding:clamp(1.5rem,5vw,3rem) 0}
+  .caixa{background:var(--branco); border:1px solid var(--linha); border-radius:18px;
+    padding:clamp(1.8rem,6vw,2.6rem); text-align:center;
+    box-shadow:0 1px 2px rgba(18,40,26,.04), 0 12px 32px rgba(18,40,26,.06)}
+
+  .emblema{width:66px;height:66px;margin:0 auto 1.2rem;display:grid;place-items:center;border-radius:19px}
+  .emblema svg{width:32px;height:32px;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .bom  .emblema{background:var(--lima-suave)}  .bom  .emblema svg{stroke:var(--floresta)}
+  .espera .emblema{background:#FFF4DE}          .espera .emblema svg{stroke:var(--ambar)}
+  .mau  .emblema{background:#FDEDEA}            .mau  .emblema svg{stroke:var(--vermelho)}
+
+  h1{font-family:'Outfit',sans-serif; font-weight:700; letter-spacing:-.02em;
+    font-size:clamp(1.3rem,4vw,1.7rem); line-height:1.2; margin-bottom:.5rem}
+  .texto{color:var(--suave); margin-bottom:1.5rem}
+
+  .talao{background:var(--fundo); border:1px solid var(--linha); border-radius:13px;
+    padding:1rem 1.1rem; margin-bottom:1.5rem; text-align:left; display:none}
+  .talao.ver{display:block}
+  .linha-talao{display:flex; justify-content:space-between; gap:1rem; padding:.3rem 0; font-size:.93rem}
+  .linha-talao span{color:var(--suave)}
+  .linha-talao b{font-weight:600; text-align:right; word-break:break-word}
+  .linha-talao.total{border-top:1px solid var(--linha); margin-top:.4rem; padding-top:.6rem}
+  .linha-talao.total b{font-family:'Outfit',sans-serif; font-size:1.1rem; color:var(--floresta)}
+  .ref{font-family:ui-monospace,'JetBrains Mono',monospace; font-size:.82rem}
+
+  .btn{display:inline-flex; align-items:center; justify-content:center; gap:.5rem;
+    font:inherit; font-weight:600; border:0; border-radius:11px; cursor:pointer;
+    padding:.85rem 1.5rem; text-decoration:none; transition:background .15s, transform .12s}
+  .btn:active{transform:translateY(1px)}
+  .btn-lima{background:var(--lima); color:#0C2A12}
+  .btn-lima:hover{background:var(--lima-esc)}
+  .btn-linha{background:transparent; color:var(--floresta); border:1.5px solid var(--linha)}
+  .btn-linha:hover{border-color:var(--lima)}
+  .accoes{display:flex; flex-wrap:wrap; gap:.6rem; justify-content:center}
+
+  .conta{margin-top:1rem; font-size:.86rem; color:var(--suave)}
+  .roda{width:30px;height:30px;margin:0 auto 1.2rem;border:3px solid var(--linha);
+    border-top-color:var(--lima); border-radius:50%; animation:gira .8s linear infinite}
+  @keyframes gira{to{transform:rotate(360deg)}}
+  @media(prefers-reduced-motion:reduce){ .roda{animation-duration:2.4s} }
+
+  footer{padding:1.2rem 0 2rem; text-align:center; color:var(--suave); font-size:.85rem}
+  :focus-visible{outline:3px solid var(--lima); outline-offset:2px; border-radius:8px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="env"><a class="marca" href="/">Bag<span>Security</span></a></div>
+</header>
+
+<main>
+  <div class="env">
+    <div class="caixa" id="caixa">
+      <div class="roda" id="roda"></div>
+      <div class="emblema" id="emblema" hidden><svg id="emblema-svg" viewBox="0 0 24 24"></svg></div>
+
+      <h1 id="titulo">A confirmar o pagamento…</h1>
+      <p class="texto" id="texto">Estamos a perguntar ao banco. Não feche esta página.</p>
+
+      <div class="talao" id="talao">
+        <div class="linha-talao"><span>Referência</span><b class="ref" id="t-ref">—</b></div>
+        <div class="linha-talao" id="l-item" hidden><span>Item</span><b id="t-item">—</b></div>
+        <div class="linha-talao total" id="l-valor" hidden><span>Total</span><b id="t-valor">—</b></div>
+      </div>
+
+      <div class="accoes" id="accoes" hidden>
+        <a class="btn btn-lima" href="/dashboard/">Ir para a minha conta</a>
+        <button class="btn btn-linha" id="b-verificar" type="button">Verificar outra vez</button>
+      </div>
+
+      <div class="conta" id="conta"></div>
+    </div>
+    <footer>Bag Security · DJ Design Creator Su Lda</footer>
+  </div>
+</main>
+
+<script>
+/* ============================================================
+   Regresso do pagamento com cartão.
+
+   A pessoa paga fora daqui e volta a esta página. O dinheiro é
+   confirmado pelo webhook que a MozPayment manda ao container —
+   não por esta página. Aqui só se pergunta como ficou.
+
+   Por isso há espera: o webhook pode chegar uns segundos depois
+   do regresso. Perguntar uma vez só e dizer "falhou" seria
+   mentir a quem acabou de pagar.
+   ============================================================ */
+
+var CFG = {
+  API:   'https://bagsecurity-proxy.onrender.com',
+  LOGIN: '/login.html',
+  CONTA: '/dashboard/'
+};
+
+var GUARDA = 'bs_sessao';
+var REF = new URLSearchParams(location.search).get('ref') || '';
+
+var TENTATIVAS = 10;       /* ~35 segundos ao todo */
+var ESPERA = 3500;
+var tentativa = 0;
+var relogio = null;
+
+function $(id){ return document.getElementById(id); }
+
+function sessao(){
+  try { return JSON.parse(localStorage.getItem(GUARDA) || 'null'); }
+  catch (e) { return null; }
+}
+
+async function api(rota, corpo){
+  var s = sessao();
+  if (!s || !s.access_token){ window.location.href = CFG.LOGIN; throw new Error('sem sessao'); }
+
+  var r = await fetch(CFG.API + rota, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.access_token },
+    body: JSON.stringify(corpo || {})
+  });
+
+  var dados = {};
+  try { dados = await r.json(); } catch (e) {}
+
+  if (r.status === 401){
+    try { localStorage.removeItem(GUARDA); } catch (e) {}
+    window.location.href = CFG.LOGIN;
+    throw new Error('sessao expirada');
+  }
+  return { estado: r.status, dados: dados };
+}
+
+/* ---------- desenhar ---------- */
+
+var ICONES = {
+  certo:   '<path d="M20 6L9 17l-5-5"/>',
+  relogio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  aviso:   '<path d="M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/>'
+};
+
+function cara(tipo, icone, titulo, texto){
+  $('roda').hidden = true;
+  $('caixa').className = 'caixa ' + tipo;
+  $('emblema').hidden = false;
+  $('emblema-svg').innerHTML = ICONES[icone];
+  $('titulo').textContent = titulo;
+  $('texto').textContent = texto;
+  $('accoes').hidden = false;
+}
+
+function talao(d){
+  $('talao').classList.add('ver');
+  $('t-ref').textContent = REF || '—';
+  if (d && d.item){ $('l-item').hidden = false; $('t-item').textContent = d.item; }
+  if (d && d.valor){ $('l-valor').hidden = false; $('t-valor').textContent = d.valor + ' MZN'; }
+}
+
+/* ---------- perguntar ---------- */
+
+async function perguntar(){
+  tentativa++;
+
+  var r;
+  try {
+    r = await api('/payment-status', { referencia: REF });
+  } catch (e) {
+    if (String(e.message).indexOf('sessao') !== -1) return;
+    return naoSei('Não consegui falar com o servidor.');
+  }
+
+  if (r.estado === 404){
+    /* Pode ser mesmo inexistente, ou o registo ainda não ter
+       sido criado. Só se desiste no fim das tentativas. */
+    if (tentativa < TENTATIVAS) return agendar();
+    return cara('mau', 'aviso', 'Não encontrei este pagamento',
+      'A referência não corresponde a nenhum pagamento desta conta. Se o dinheiro saiu, guarde a referência e fale connosco.');
+  }
+
+  var d = r.dados || {};
+  talao(d);
+
+  if (d.suspeito){
+    /* O webhook veio com um valor que não bate certo com o que
+       foi pedido. Não se aplica o plano e não se diz que está
+       pago — isto é para uma pessoa ver. */
+    return cara('mau', 'aviso', 'Pagamento retido para verificação',
+      'Recebemos uma confirmação que não bate certo com o valor pedido. Nada foi activado. Guarde a referência e fale connosco.');
+  }
+
+  if (d.pago && d.aplicado){
+    pararEIr(d);
+    return;
+  }
+
+  if (d.pago && !d.aplicado){
+    if (tentativa < TENTATIVAS) return agendar();
+    return cara('espera', 'relogio', 'Pagamento recebido',
+      'O dinheiro entrou e estamos a activar. Pode demorar mais um pouco — a sua conta actualiza-se sozinha.');
+  }
+
+  if (d.estado === 'falhou' || d.estado === 'expirado'){
+    return cara('mau', 'aviso', 'O pagamento não foi concluído',
+      d.mensagem || 'O banco não confirmou este pagamento. Não foi cobrado nada. Pode tentar de novo a partir da sua conta.');
+  }
+
+  if (tentativa < TENTATIVAS) return agendar();
+
+  cara('espera', 'relogio', 'Ainda à espera da confirmação',
+    'O banco ainda não confirmou. Se o dinheiro saiu, a conta actualiza-se assim que a confirmação chegar.');
+}
+
+function agendar(){
+  $('conta').textContent = 'A verificar… (' + tentativa + ' de ' + TENTATIVAS + ')';
+  setTimeout(perguntar, ESPERA);
+}
+
+function naoSei(texto){
+  cara('espera', 'relogio', 'Não consegui confirmar agora', texto +
+    ' Se o dinheiro saiu, o pagamento continua a ser processado.');
+}
+
+/* ---------- sucesso ---------- */
+
+function pararEIr(d){
+  cara('bom', 'certo', 'Pagamento confirmado',
+    (d.item ? d.item + ' já está activo na sua conta.' : 'Já está activo na sua conta.'));
+
+  var faltam = 10;
+  $('conta').textContent = 'A levar à sua conta em ' + faltam + 's…';
+  relogio = setInterval(function(){
+    faltam--;
+    if (faltam <= 0){
+      clearInterval(relogio);
+      window.location.href = CFG.CONTA;
+      return;
+    }
+    $('conta').textContent = 'A levar à sua conta em ' + faltam + 's…';
+  }, 1000);
+}
+
+/* ---------- botão de verificar outra vez ---------- */
+
+$('b-verificar').addEventListener('click', function(){
+  if (relogio) { clearInterval(relogio); relogio = null; }
+  tentativa = 0;
+  $('conta').textContent = '';
+  $('roda').hidden = false;
+  $('emblema').hidden = true;
+  $('caixa').className = 'caixa';
+  $('titulo').textContent = 'A confirmar o pagamento…';
+  $('texto').textContent = 'Estamos a perguntar ao banco. Não feche esta página.';
+  $('accoes').hidden = true;
+  perguntar();
+});
+
+/* ---------- arranque ---------- */
+
+if (!REF){
+  cara('mau', 'aviso', 'Falta a referência',
+    'Este endereço não traz a referência do pagamento. Abra a sua conta para ver o estado.');
+  $('talao').classList.remove('ver');
+} else {
+  $('t-ref').textContent = REF;
+  $('talao').classList.add('ver');
+  perguntar();
+}
+</script>
+
+</body>
+</html>

@@ -7,20 +7,30 @@ O backend vive noutro repositório, `bagsecurity-proxy`, que é privado.
 
 ## Estrutura
 
-| Endereço | Ficheiro | O que é |
-|---|---|---|
-| `/` | `index.html` | Landing |
-| `/login.html` | `login.html` | Entrar, criar conta, recuperar password |
-| `/dashboard/` | `dashboard/index.html` | A aplicação |
-| `/admin/` | `admin/index.html` | Painel de administração |
+| Endereço | Ficheiro | O que é | Precisa de conta |
+|---|---|---|---|
+| `/` | `index.html` | Landing | não |
+| `/login.html` | `login.html` | Entrar, criar conta, recuperar password | não |
+| `/dashboard/` | `dashboard/index.html` | A aplicação | sim |
+| `/admin/` | `admin/index.html` | Painel de administração | sim, e `is_admin` |
+| `/partilha` | `partilha.html` | Ficheiro partilhado por link | **não** |
+| `/payment` | `payment.html` | Regresso do pagamento com cartão | sim |
 
-Os nomes das pastas **não são arbitrários**:
+Os nomes **não são arbitrários** — o container gera endereços que
+apontam para eles:
 
 - O login manda quem entra para `/dashboard` (`CFG.DEPOIS` no `login.html`).
 - A app e o painel voltam para `../login.html`.
+- `/share` devolve ligações `…/partilha?t=TOKEN`.
+- `/pay-card` manda a pessoa de volta a `…/payment?ref=REFERÊNCIA`.
 
-Mudar `dashboard/` de nome parte o login; mudar `login.html` de sítio
-parte os dois. Se tiver mesmo de mudar, acerte os três sítios.
+Mudar `dashboard/` de nome parte o login. Mudar `partilha.html` ou
+`payment.html` de nome parte ligações que já foram enviadas a
+clientes — e essas não se podem corrigir depois de saírem.
+
+A recuperação de password **não tem página própria**: o Supabase
+devolve a pessoa ao `login.html` com o token depois do `#`, e é lá
+que é tratada.
 
 ## O que não está aqui
 
