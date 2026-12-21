@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privacidade · Bag Security</title>
+<meta name="description" content="O que o Bag Security recolhe, onde os seus ficheiros ficam guardados, quem mais lhes toca, e o que pode exigir a qualquer momento.">
+<link rel="canonical" href="https://bag-security.com/privacidade">
+<link rel="icon" href="dashboard/icone-192.png">
+<meta name="theme-color" content="#14582A">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --noite:#08240F; --verde:#14582A; --floresta:#1E6B33;
+  --lima:#7AC423; --lima-suave:#EEF8E2; --fundo:#F4F8F1; --branco:#FFFFFF;
+  --tinta:#12281A; --suave:#5F7565; --linha:#E2EBDC; --ambar:#D08700;
+  --alto:env(safe-area-inset-top,0px); --baixo:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:74px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{
+  margin:0;background:var(--fundo);color:var(--tinta);
+  font-family:'Public Sans',system-ui,sans-serif;font-size:16.5px;line-height:1.7;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--floresta)}
+h1,h2,h3{font-family:Outfit,'Public Sans',sans-serif;margin:0;letter-spacing:-.03em;color:var(--tinta)}
+.mono{font-family:'JetBrains Mono',monospace}
+
+.topo{
+  position:sticky;top:0;z-index:40;background:rgba(244,248,241,.93);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--linha);
+  padding:calc(11px + var(--alto)) 22px 11px;display:flex;align-items:center;gap:12px;
+}
+.topo .marca{display:flex;align-items:center;gap:9px;font-family:Outfit,'Public Sans',sans-serif;
+  font-weight:800;font-size:17px;color:var(--tinta);text-decoration:none;letter-spacing:-.02em}
+.topo .fim{margin-left:auto;display:flex;gap:10px;align-items:center}
+.topo .fim a{font-size:14.5px;color:var(--suave);text-decoration:none}
+.topo .fim a:hover{color:var(--tinta)}
+
+.dentro{max-width:760px;margin:0 auto;padding:0 22px}
+main{padding:44px 0 calc(70px + var(--baixo))}
+
+h1{font-size:clamp(31px,5vw,44px);line-height:1.1;margin-bottom:12px}
+.data{color:var(--suave);font-size:14.5px;font-family:'JetBrains Mono',monospace;margin-bottom:28px}
+.abre{
+  font-size:18px;color:var(--tinta);background:var(--branco);border:1px solid var(--linha);
+  border-left:4px solid var(--lima);border-radius:0 14px 14px 0;padding:20px 22px;margin:0 0 40px;
+}
+.abre p{margin:0 0 12px}
+.abre p:last-child{margin:0}
+
+section{margin-bottom:38px;scroll-margin-top:74px}
+h2{font-size:clamp(20px,2.8vw,25px);margin-bottom:12px;padding-top:6px}
+p{margin:0 0 14px}
+ul{margin:0 0 14px;padding-left:22px}
+li{margin-bottom:8px}
+strong{font-weight:600}
+
+/* Onde ficam os dados: a parte que ninguem le, e que e a que
+   mais importa. Por isso e uma tabela e nao um paragrafo. */
+.tabela{overflow-x:auto;border:1px solid var(--linha);border-radius:14px;
+  background:var(--branco);margin:0 0 18px}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:15px}
+th,td{text-align:left;padding:13px 17px;border-bottom:1px solid var(--linha);vertical-align:top}
+th{font-family:Outfit,'Public Sans',sans-serif;font-size:13px;font-weight:600;
+  color:var(--suave);background:var(--fundo)}
+tr:last-child td{border-bottom:none}
+td b{font-weight:600}
+td .onde{font-family:'JetBrains Mono',monospace;font-size:13.5px;color:var(--floresta)}
+
+.destaque{
+  background:var(--lima-suave);border:1px solid var(--lima);border-radius:14px;
+  padding:18px 20px;margin:0 0 18px;
+}
+.destaque p:last-child{margin:0}
+.destaque b{color:var(--verde)}
+
+.aviso{
+  background:#FDF6E7;border:1px solid var(--ambar);border-radius:14px;
+  padding:18px 20px;margin:0 0 18px;
+}
+.aviso p:last-child{margin:0}
+.aviso b{color:#8A5A00}
+
+.nunca{list-style:none;padding:0;margin:0 0 14px}
+.nunca li{
+  padding:12px 0 12px 30px;border-bottom:1px solid var(--linha);position:relative;margin:0;
+}
+.nunca li:last-child{border-bottom:none}
+.nunca li::before{
+  content:'';position:absolute;left:3px;top:21px;width:13px;height:2px;
+  background:var(--verde);border-radius:1px;
+}
+
+.contacto{
+  background:var(--branco);border:1px solid var(--linha);border-radius:16px;padding:22px;
+}
+.contacto p{margin:0 0 8px}
+.contacto p:last-child{margin:0}
+
+footer{border-top:1px solid var(--linha);padding:26px 0 calc(32px + var(--baixo));
+  color:var(--suave);font-size:14.5px;background:var(--branco)}
+footer .dentro{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+footer a{color:var(--suave);text-decoration:none}
+footer a:hover{color:var(--tinta)}
+footer .fim-l{margin-left:auto;display:flex;gap:16px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<header class="topo">
+  <a class="marca" href="/">
+    <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M7 11a9 9 0 0 1 18 0v3H7z" fill="none" stroke="#14582A" stroke-width="2.6"/>
+      <rect x="4" y="13" width="24" height="16" rx="3" fill="#7AC423"/>
+      <rect x="14.6" y="13" width="2.8" height="16" fill="#14582A"/>
+    </svg>
+    Bag Security
+  </a>
+  <div class="fim">
+    <a href="/">Início</a>
+    <a href="/login.html">Entrar</a>
+  </div>
+</header>
+
+<main>
+<div class="dentro">
+
+  <h1>Privacidade</h1>
+  <p class="data">Em vigor desde 21 de Dezembro de 2026</p>
+
+  <div class="abre">
+    <p>Esta página diz-lhe <b>o que recolhemos, onde fica, e quem mais lhe toca</b>.
+    Está escrita para ser lida por si, não por um advogado.</p>
+    <p>Se só tiver um minuto, leia a secção <a href="#onde">Onde ficam os seus
+    ficheiros</a>. É a que mais gente presume e menos gente confirma.</p>
+  </div>
+
+  <section id="quem">
+    <h2>Quem somos</h2>
+    <p>O Bag Security é operado pela <strong>Zoriel Tech</strong>, em Moçambique.
+    Somos nós os responsáveis pelo tratamento dos seus dados, e é a nós que deve
+    dirigir qualquer pedido sobre eles.</p>
+  </section>
+
+  <section id="recolhemos">
+    <h2>O que recolhemos</h2>
+    <p>Só o que o serviço precisa para funcionar:</p>
+    <ul>
+      <li><strong>O seu email e o seu nome</strong> — para ter conta, entrar, e
+      recuperá-la quando se esquecer da password.</li>
+      <li><strong>Os ficheiros que envia</strong> — e o que lhes diz respeito: nome,
+      tamanho, tipo, data e a pasta onde os pôs.</li>
+      <li><strong>Pagamentos</strong> — o número de telemóvel que usou para pagar, o
+      valor, a referência e o estado. <b>Nunca vemos nem guardamos dados de cartão</b>:
+      esses são escritos na página do banco, que não é nossa.</li>
+      <li><strong>Registos técnicos</strong> — incluindo o endereço de rede de onde
+      vêm os pedidos. É assim que travamos quem tenta adivinhar a password de uma
+      ligação partilhada.</li>
+    </ul>
+    <p>A sua password nunca é guardada como a escreveu. Nem as passwords que põe nas
+    ligações que partilha.</p>
+  </section>
+
+  <section id="onde">
+    <h2>Onde ficam os seus ficheiros</h2>
+
+    <div class="aviso">
+      <p><b>Os seus ficheiros não estão em Moçambique.</b> Estão na Europa, em
+      servidores na Alemanha, e os vídeos têm uma cópia na África do Sul. Dizemos isto
+      à frente porque muita gente presume o contrário, e porque para uma empresa a
+      resposta pode ter consequências em contratos e em leis de protecção de dados.</p>
+    </div>
+
+    <p>A Zoriel Tech é moçambicana, o suporte é em português e a cobrança é em
+    meticais. A infraestrutura é a seguinte:</p>
+
+    <div class="tabela">
+      <table>
+        <thead><tr><th>O quê</th><th>Quem</th><th>Onde</th></tr></thead>
+        <tbody>
+          <tr><td><b>Ficheiros</b></td><td>Bunny.net</td>
+              <td class="onde">Frankfurt, Alemanha</td></tr>
+          <tr><td><b>Vídeos</b></td><td>Bunny.net Stream</td>
+              <td class="onde">Frankfurt + Joanesburgo</td></tr>
+          <tr><td><b>Entrega</b></td><td>Bunny.net CDN</td>
+              <td class="onde">servidores em vários países</td></tr>
+          <tr><td><b>Contas e base de dados</b></td><td>Supabase</td>
+              <td class="onde">Frankfurt, Alemanha</td></tr>
+          <tr><td><b>Aplicação</b></td><td>Render</td>
+              <td class="onde">Frankfurt, Alemanha</td></tr>
+          <tr><td><b>Emails do sistema</b></td><td>Brevo</td>
+              <td class="onde">União Europeia</td></tr>
+          <tr><td><b>Pagamentos</b></td><td>MozPayment</td>
+              <td class="onde">Moçambique</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>Quando alguém abre um ficheiro seu, ele é entregue pelo servidor mais próximo
+    dessa pessoa, onde quer que ela esteja — é isso que faz um ficheiro abrir depressa
+    em Maputo ou em Lisboa.</p>
+  </section>
+
+  <section id="nunca">
+    <h2>O que não fazemos</h2>
+    <ul class="nunca">
+      <li><strong>Não vendemos os seus dados.</strong> A ninguém, nunca, a nenhum preço.</li>
+      <li><strong>Não há publicidade</strong> nem rastreadores de terceiros neste site.</li>
+      <li><strong>Não abrimos os seus ficheiros</strong> para os ler, analisar ou
+      treinar o que quer que seja.</li>
+      <li><strong>Não guardamos dados de cartão.</strong> Nunca passam por nós.</li>
+    </ul>
+    <p>Há uma excepção honesta a referir: para resolver um problema que nos comunique,
+    um administrador pode precisar de ver <em>informação sobre</em> um ficheiro — o
+    nome, o tamanho, se o envio falhou. Essas consultas ficam registadas em nome de
+    quem as fez.</p>
+  </section>
+
+  <section id="cookies">
+    <h2>Cookies</h2>
+    <div class="destaque">
+      <p><b>Este site não usa cookies.</b> Nem nossos, nem de terceiros, nem de
+      publicidade, nem de análise de tráfego.</p>
+    </div>
+    <p>A sua sessão fica guardada no armazenamento local do seu próprio browser
+    (<span class="mono">localStorage</span>), no seu aparelho. Não é um cookie, não é
+    enviado a ninguém, e serve apenas para não lhe pedirmos a password em cada página.
+    Sai dali quando carrega em <em>Sair</em> ou quando limpa os dados do browser.</p>
+    <p>Por isso não lhe mostramos uma barra a pedir consentimento. Não teríamos o que
+    pedir — e pedir na mesma só ensinaria as pessoas a carregar em «aceitar» sem ler.</p>
+  </section>
+
+  <section id="quanto-tempo">
+    <h2>Quanto tempo guardamos</h2>
+    <ul>
+      <li><strong>Os seus ficheiros</strong>, enquanto tiver conta. Os que manda para
+      a lixeira continuam lá — e continuam a ocupar espaço — até os eliminar de vez.</li>
+      <li><strong>A conta</strong>, enquanto não pedir para a apagar.</li>
+      <li><strong>Registos de pagamento</strong>, pelo prazo que a lei obriga a guardar
+      documentos de cobrança.</li>
+      <li><strong>Registos técnicos</strong>, por pouco tempo, e só para segurança e
+      para perceber avarias.</li>
+    </ul>
+    <p>Quando apaga a conta, os ficheiros são eliminados do armazenamento. O que a lei
+    nos obriga a conservar — essencialmente registos de cobrança — permanece pelo
+    prazo exigido e mais nada.</p>
+  </section>
+
+  <section id="direitos">
+    <h2>O que pode exigir</h2>
+    <p>Em qualquer altura, e sem ter de explicar porquê:</p>
+    <ul>
+      <li><strong>Ver</strong> o que temos sobre si.</li>
+      <li><strong>Corrigir</strong> o que estiver errado.</li>
+      <li><strong>Levar</strong> os seus ficheiros — descarregue-os quando quiser, são
+      seus e estão em formato aberto.</li>
+      <li><strong>Apagar</strong> a conta e tudo o que lá está.</li>
+    </ul>
+    <p>Escreva para <a href="mailto:geral@bag-security.com">geral@bag-security.com</a>.
+    Respondemos em português e sem formulários.</p>
+  </section>
+
+  <section id="seguranca">
+    <h2>Como protegemos</h2>
+    <ul>
+      <li>Tudo viaja cifrado entre o seu aparelho e nós.</li>
+      <li>Os endereços dos ficheiros são <strong>assinados e expiram em vinte
+      minutos</strong>. Um endereço que escape por engano deixa de servir.</li>
+      <li>As ligações que partilha podem levar prazo, password e limite de descargas —
+      e revogá-las fecha a porta mesmo a quem já lá tinha entrado.</li>
+      <li>Quem tenta adivinhar a password de uma ligação partilhada é travado ao fim de
+      poucas tentativas.</li>
+      <li>Cada conta só alcança o que é seu. Isso é verificado em cada pedido, do lado
+      do servidor, e não apenas escondido no ecrã.</li>
+    </ul>
+    <p>Nenhum sistema é perfeito. Se descobrir uma falha, escreva-nos — tratamos disso
+    a sério e não perseguimos quem avisa de boa-fé.</p>
+  </section>
+
+  <section id="mudancas">
+    <h2>Se isto mudar</h2>
+    <p>Alterações que afectem o que fazemos com os seus dados são comunicadas por email
+    antes de entrarem em vigor, e a data no topo desta página muda sempre.</p>
+  </section>
+
+  <section id="contacto">
+    <h2>Falar connosco</h2>
+    <div class="contacto">
+      <p><strong>Zoriel Tech</strong> — Moçambique</p>
+      <p><a href="mailto:geral@bag-security.com">geral@bag-security.com</a></p>
+      <p><a href="tel:+258851711177">+258 85 17 111 77</a></p>
+    </div>
+  </section>
+
+</div>
+</main>
+
+<footer>
+  <div class="dentro">
+    <span>Bag Security · Zoriel Tech · Moçambique</span>
+    <div class="fim-l">
+      <a href="/">Início</a>
+      <a href="/programadores">Programadores</a>
+      <a href="/docs">API</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
