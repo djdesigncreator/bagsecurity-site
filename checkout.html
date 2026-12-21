@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pagamento · Bag Security</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   CHECKOUT EMBEBIDO — 400 x 450, sem deslocamento
+
+   O tamanho e fixo e pequeno, por isso nada se empilha: cada
+   passo ocupa a janela toda e so um esta visivel de cada vez.
+   E assim que 450px chegam sem nunca aparecer barra lateral.
+   ============================================================ */
+:root{
+  --verde:#14582A;
+  --floresta:#1E6B33;
+  --lima:#7AC423;
+  --lima-escuro:#66A81A;
+  --lima-suave:#EEF8E2;
+  --fundo:#F4F8F1;
+  --branco:#FFFFFF;
+  --tinta:#12281A;
+  --suave:#5F7565;
+  --linha:#E2EBDC;
+  --ambar:#D08700;
+  --vermelho:#C0392B;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{
+  margin:0;padding:0;width:100%;height:100%;
+  overflow:hidden;                 /* a regra que o pedido pede */
+  background:var(--fundo);color:var(--tinta);
+  font-family:'Public Sans',system-ui,sans-serif;font-size:14px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+.caixa{width:100%;height:100%;display:flex;flex-direction:column;background:var(--branco)}
+
+/* ---------- cabeca: o que se compra e quanto ---------- */
+.cabeca{
+  background:var(--verde);color:#fff;padding:13px 18px;flex:none;
+  display:flex;align-items:center;gap:11px;
+}
+.cabeca .marca{display:flex;align-items:center;gap:7px;font-family:Outfit,sans-serif;
+  font-weight:800;font-size:13.5px;letter-spacing:-.01em}
+.cabeca .valor{margin-left:auto;text-align:right;line-height:1.15}
+.cabeca .valor b{display:block;font-family:Outfit,sans-serif;font-weight:800;font-size:21px}
+.cabeca .valor span{font-size:11px;color:#A8C9A8;display:block}
+
+/* ---------- palco ---------- */
+.palco{flex:1;position:relative;min-height:0}
+.passo{
+  position:absolute;inset:0;padding:17px 18px;display:none;
+  flex-direction:column;overflow:hidden;
+}
+.passo.aqui{display:flex}
+.passo h2{font-family:Outfit,sans-serif;font-weight:700;font-size:16.5px;margin:0 0 4px;
+  letter-spacing:-.015em}
+.passo .conta{color:var(--suave);font-size:12.5px;margin:0 0 14px;line-height:1.45}
+
+/* ---------- o campo do numero ---------- */
+.campo{margin-bottom:11px}
+.campo label{display:block;font-size:11.5px;font-weight:600;color:var(--suave);margin-bottom:5px}
+.entrada{position:relative}
+.entrada input{
+  width:100%;background:var(--fundo);border:1.5px solid var(--linha);border-radius:11px;
+  padding:13px 14px 13px 62px;font-family:'JetBrains Mono',monospace;font-size:17px;
+  letter-spacing:.04em;color:var(--tinta);min-height:50px;
+}
+.entrada input:focus{outline:none;border-color:var(--lima);background:var(--branco)}
+.entrada input::placeholder{color:#B4C6B2;letter-spacing:.04em}
+.entrada .pais{
+  position:absolute;left:15px;top:50%;transform:translateY(-50%);
+  font-family:'JetBrains Mono',monospace;font-size:15px;color:var(--suave);pointer-events:none;
+  padding-right:9px;border-right:1px solid var(--linha);
+}
+.entrada.certo input{border-color:var(--lima)}
+.entrada.errado input{border-color:var(--vermelho)}
+
+/* A operadora descobre-se pelo prefixo, por isso nao se
+   pergunta: mostra-se assim que o numero a revela. */
+.quem{
+  display:flex;align-items:center;gap:7px;min-height:21px;margin-top:8px;
+  font-size:12.5px;color:var(--suave);
+}
+.quem .bolha{width:8px;height:8px;border-radius:50%;background:var(--linha);flex:none}
+.quem.mpesa .bolha{background:#E4002B}
+.quem.emola .bolha{background:#F7941D}
+.quem.mau{color:var(--vermelho)}
+.quem.mau .bolha{background:var(--vermelho)}
+.quem b{color:var(--tinta);font-weight:600}
+.quem.mau b{color:var(--vermelho)}
+
+/* ---------- botoes ---------- */
+.fundo-passo{margin-top:auto;padding-top:10px}
+.btn{
+  width:100%;border:none;border-radius:11px;padding:13px;min-height:50px;cursor:pointer;
+  font-family:Outfit,sans-serif;font-weight:600;font-size:15.5px;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.btn.forte{background:var(--verde);color:#fff}
+.btn.forte:hover:not(:disabled){background:var(--floresta)}
+.btn.forte:disabled{background:#C7D6C5;cursor:not-allowed}
+.btn.linha{background:none;border:1.5px solid var(--linha);color:var(--tinta);margin-top:8px;
+  min-height:44px;font-size:14px;padding:10px}
+.btn.linha:hover{border-color:var(--lima);background:var(--lima-suave)}
+.btn:focus-visible{outline:2px solid var(--lima);outline-offset:2px}
+
+.recado{
+  font-size:12px;color:var(--vermelho);background:#FCEEEC;border-radius:9px;
+  padding:9px 11px;margin-bottom:10px;display:none;line-height:1.45;
+}
+.recado.aparece{display:block}
+
+/* ---------- espera ---------- */
+.espera{align-items:center;justify-content:center;text-align:center}
+.espera .anel{
+  width:58px;height:58px;border-radius:50%;margin-bottom:16px;
+  border:4px solid var(--lima-suave);border-top-color:var(--lima);
+  animation:roda 1s linear infinite;
+}
+@keyframes roda{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.espera .anel{animation-duration:3s}}
+.espera h2{font-size:17px}
+.espera .conta{max-width:30ch;margin-bottom:0}
+.espera .conta b{color:var(--tinta)}
+.espera .relogio{
+  font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--suave);margin-top:13px;
+}
+
+/* ---------- resultado ---------- */
+.fim{align-items:center;justify-content:center;text-align:center}
+.fim .selo{
+  width:60px;height:60px;border-radius:50%;display:grid;place-items:center;margin-bottom:15px;
+}
+.fim .selo svg{width:30px;height:30px;color:#fff}
+.fim.bom .selo{background:var(--lima)}
+.fim.mau .selo{background:var(--vermelho)}
+.fim.espera-mais .selo{background:var(--ambar)}
+.fim h2{font-size:18px}
+.fim .conta{max-width:32ch}
+
+/* ---------- rodape ---------- */
+.rodape{
+  flex:none;border-top:1px solid var(--linha);padding:8px 18px;
+  display:flex;align-items:center;gap:6px;color:var(--suave);font-size:10.5px;
+}
+.rodape svg{width:12px;height:12px;flex:none}
+.rodape .ref{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:10px;opacity:.75}
+</style>
+</head>
+<body>
+
+<div class="caixa">
+
+  <div class="cabeca">
+    <span class="marca">
+      <svg width="17" height="17" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M7 11a9 9 0 0 1 18 0v3H7z" fill="none" stroke="#7AC423" stroke-width="2.8"/>
+        <rect x="4" y="13" width="24" height="16" rx="3" fill="#7AC423"/>
+        <rect x="14.6" y="13" width="2.8" height="16" fill="#14582A"/>
+      </svg>
+      Bag Security
+    </span>
+    <span class="valor"><b id="preco">—</b><span id="item">a carregar…</span></span>
+  </div>
+
+  <div class="palco">
+
+    <!-- 1. o numero -->
+    <section class="passo aqui" id="p-numero">
+      <h2>Pagar pelo telemóvel</h2>
+      <p class="conta">Escreva o número e confirme no telefone. Descobrimos a carteira
+      pelo número — não precisa de a escolher.</p>
+
+      <div class="recado" id="recado"></div>
+
+      <div class="campo">
+        <label for="numero">Número de telemóvel</label>
+        <div class="entrada" id="molde">
+          <span class="pais">+258</span>
+          <input id="numero" type="tel" inputmode="numeric" autocomplete="tel-national"
+                 placeholder="84 123 4567" maxlength="11" aria-describedby="quem">
+        </div>
+        <div class="quem" id="quem"><span class="bolha"></span><span id="quem-texto">Nove algarismos</span></div>
+      </div>
+
+      <div class="fundo-passo">
+        <button class="btn forte" id="b-pagar" disabled>Pagar</button>
+        <button class="btn linha" id="b-cartao">Pagar com cartão</button>
+      </div>
+    </section>
+
+    <!-- 2. a espera -->
+    <section class="passo espera" id="p-espera">
+      <div class="anel"></div>
+      <h2>Confirme no telemóvel</h2>
+      <p class="conta">Enviámos um pedido para o <b id="espera-numero"></b>.
+      Escreva o seu PIN quando aparecer.</p>
+      <div class="relogio" id="relogio"></div>
+    </section>
+
+    <!-- 3. o fim -->
+    <section class="passo fim" id="p-fim">
+      <div class="selo" id="fim-selo"></div>
+      <h2 id="fim-titulo"></h2>
+      <p class="conta" id="fim-conta"></p>
+      <div class="fundo-passo" style="width:100%">
+        <button class="btn forte" id="b-fechar">Continuar</button>
+        <button class="btn linha" id="b-outra" style="display:none">Tentar outra vez</button>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="rodape">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+    </svg>
+    Ligação cifrada
+    <span class="ref" id="ref"></span>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var API = 'https://bagsecurity-proxy.onrender.com';
+  var $ = function (id) { return document.getElementById(id); };
+
+  var p = new URLSearchParams(location.search);
+  var TIPO = p.get('tipo') || 'plano';
+  var ITEM = p.get('item') || '';
+  var E = { preco: 0, nome: '', referencia: '', numero: '', tentativas: 0 };
+
+  /* Quem embebe esta janela fica a saber como correu, sem ter
+     de adivinhar pelo tamanho da iframe. */
+  function contarAoPai(estado, extra) {
+    if (window.parent === window) return;
+    try {
+      window.parent.postMessage(Object.assign({
+        fonte: 'bag-security-checkout', estado: estado
+      }, extra || {}), '*');
+    } catch (e) {}
+  }
+
+  function mostrar(qual) {
+    ['p-numero', 'p-espera', 'p-fim'].forEach(function (id) {
+      $(id).classList.toggle('aqui', id === qual);
+    });
+  }
+
+  function dizer(texto) {
+    var r = $('recado');
+    r.textContent = texto || '';
+    r.classList.toggle('aparece', !!texto);
+  }
+
+  function sessao() {
+    try { return JSON.parse(localStorage.getItem('bs_sessao') || '{}'); }
+    catch (e) { return {}; }
+  }
+
+  async function api(rota, corpo) {
+    var s = sessao();
+    var r = await fetch(API + rota, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + (s.access_token || '')
+      },
+      body: JSON.stringify(corpo || {})
+    });
+    var d = {};
+    try { d = await r.json(); } catch (e) {}
+    if (!r.ok) throw new Error(d.erro || ('erro ' + r.status));
+    return d;
+  }
+
+  /* ----------------------------------------------------------
+     O CAMPO DO NÚMERO
+
+     Em Moçambique o prefixo diz tudo: 84 e 85 são M-Pesa, 86 e
+     87 são e-Mola, e 82 e 83 são Tmcel, que não tem carteira.
+     Por isso não se pergunta qual é — lê-se.
+
+     Perguntar seria pedir à pessoa que repita o que o número já
+     diz, e abrir a porta a escolher o errado. O servidor até
+     devolve um erro a explicar a troca; este campo faz com que
+     esse erro nunca precise de aparecer.
+     ---------------------------------------------------------- */
+
+  var CARTEIRAS = {
+    '84': 'mpesa', '85': 'mpesa',
+    '86': 'emola', '87': 'emola'
+  };
+
+  function soDigitos(v) { return String(v || '').replace(/\D/g, ''); }
+
+  function arrumar(d) {
+    if (d.length <= 2) return d;
+    if (d.length <= 5) return d.slice(0, 2) + ' ' + d.slice(2);
+    return d.slice(0, 2) + ' ' + d.slice(2, 5) + ' ' + d.slice(5, 9);
+  }
+
+  function lerNumero() {
+    var d = soDigitos($('numero').value).slice(0, 9);
+    var prefixo = d.slice(0, 2);
+    var carteira = CARTEIRAS[prefixo] || '';
+    var tmcel = prefixo === '82' || prefixo === '83';
+    return { digitos: d, carteira: carteira, tmcel: tmcel, inteiro: d.length === 9 };
+  }
+
+  function pintarNumero() {
+    var n = lerNumero();
+    var molde = $('molde'), quem = $('quem'), texto = $('quem-texto');
+
+    molde.classList.remove('certo', 'errado');
+    quem.classList.remove('mpesa', 'emola', 'mau');
+
+    if (!n.digitos.length) {
+      texto.textContent = 'Nove algarismos';
+    } else if (n.tmcel) {
+      molde.classList.add('errado'); quem.classList.add('mau');
+      texto.innerHTML = 'A Tmcel não tem carteira móvel. Use um <b>84/85</b> ou <b>86/87</b>.';
+    } else if (n.digitos.length >= 2 && !n.carteira) {
+      molde.classList.add('errado'); quem.classList.add('mau');
+      texto.innerHTML = 'Não reconheço o prefixo <b>' + n.digitos.slice(0, 2) + '</b>.';
+    } else if (n.carteira) {
+      quem.classList.add(n.carteira);
+      var nome = n.carteira === 'mpesa' ? 'M-Pesa' : 'e-Mola';
+      if (n.inteiro) {
+        molde.classList.add('certo');
+        texto.innerHTML = '<b>' + nome + '</b> · pronto a pagar';
+      } else {
+        texto.innerHTML = '<b>' + nome + '</b> · faltam ' +
+          (9 - n.digitos.length) + ' algarismos';
+      }
+    } else {
+      texto.textContent = 'Nove algarismos';
+    }
+
+    $('b-pagar').disabled = !(n.inteiro && n.carteira);
+  }
+
+  $('numero').addEventListener('input', function () {
+    var antes = this.selectionStart;
+    var cru = this.value;
+    this.value = arrumar(soDigitos(cru).slice(0, 9));
+    /* Manter o cursor onde estava quando o espaço entra sozinho. */
+    if (antes === cru.length) this.selectionStart = this.selectionEnd = this.value.length;
+    dizer('');
+    pintarNumero();
+  });
+
+  $('numero').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !$('b-pagar').disabled) { e.preventDefault(); pagar(); }
+  });
+
+  /* ---------------- o que se compra ---------------- */
+  async function carregarItem() {
+    try {
+      var d = await api('/plans', {});
+      var lista = (TIPO === 'pacote' ? d.pacotes : d.planos) || [];
+      var achado = lista.filter(function (x) { return x.id === ITEM; })[0];
+      if (!achado) throw new Error('não encontrei esse plano');
+
+      E.preco = achado.preco;
+      E.nome  = achado.nome;
+      $('preco').textContent = Number(achado.preco).toLocaleString('pt-PT') + ' MT';
+      $('item').textContent = achado.nome;
+    } catch (e) {
+      $('item').textContent = 'erro';
+      dizer(e.message);
+      $('b-pagar').disabled = true;
+      $('b-cartao').disabled = true;
+    }
+  }
+
+  /* ---------------- pagar ---------------- */
+  async function pagar() {
+    var n = lerNumero();
+    if (!n.inteiro || !n.carteira) return;
+
+    $('b-pagar').disabled = true;
+    dizer('');
+    E.numero = n.digitos;
+    $('espera-numero').textContent = arrumar(n.digitos);
+    mostrar('p-espera');
+    contarAoPai('a-pagar');
+
+    try {
+      var r = await api('/pay', {
+        tipo: TIPO, item: ITEM, metodo: n.carteira, numero: n.digitos
+      });
+      E.referencia = r.referencia || '';
+      $('ref').textContent = E.referencia;
+      vigiar();
+    } catch (e) {
+      mostrar('p-numero');
+      $('b-pagar').disabled = false;
+      dizer(e.message);
+      contarAoPai('falhou', { erro: e.message });
+    }
+  }
+
+  /* ---------------- esperar pela confirmação ----------------
+
+     A carteira responde quando a pessoa escrever o PIN, e isso
+     demora o que demorar. Perguntamos de três em três segundos
+     durante dois minutos, e ao fim disso não dizemos que
+     falhou: dizemos que ainda não chegou. São coisas
+     diferentes, e dizer "falhou" a quem já pagou é a pior coisa
+     que esta janela podia fazer.
+     ---------------------------------------------------------- */
+  var TETO = 40;          /* 40 x 3s = 2 minutos */
+  function vigiar() {
+    E.tentativas = 0;
+    (function voltar() {
+      E.tentativas++;
+      var faltam = (TETO - E.tentativas) * 3;
+      $('relogio').textContent = faltam > 0
+        ? 'a aguardar · ' + Math.floor(faltam / 60) + ':' + ('0' + (faltam % 60)).slice(-2)
+        : '';
+
+      api('/payment-status', { referencia: E.referencia }).then(function (d) {
+        if (d.pago && d.aplicado) return acabar('bom', d);
+        if (d.suspeito)           return acabar('suspeito', d);
+        if (d.estado === 'falhou' || d.estado === 'expirado') return acabar('mau', d);
+        if (E.tentativas >= TETO) return acabar('demorou', d);
+        setTimeout(voltar, 3000);
+      }).catch(function () {
+        if (E.tentativas >= TETO) return acabar('demorou', {});
+        setTimeout(voltar, 3000);
+      });
+    })();
+  }
+
+  var CERTO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" ' +
+    'stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+  var CRUZ = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" ' +
+    'stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>';
+  var RELOGIO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" ' +
+    'stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/>' +
+    '<path d="M12 7v5l3 2"/></svg>';
+
+  function acabar(como, d) {
+    var caixa = $('p-fim');
+    caixa.classList.remove('bom', 'mau', 'espera-mais');
+    $('b-outra').style.display = 'none';
+
+    if (como === 'bom') {
+      caixa.classList.add('bom');
+      $('fim-selo').innerHTML = CERTO;
+      $('fim-titulo').textContent = 'Pago';
+      $('fim-conta').textContent = (d.item || E.nome) + ' já está activo na sua conta.';
+      $('b-fechar').textContent = 'Continuar';
+
+    } else if (como === 'suspeito') {
+      caixa.classList.add('espera-mais');
+      $('fim-selo').innerHTML = RELOGIO;
+      $('fim-titulo').textContent = 'A confirmar';
+      $('fim-conta').textContent = 'O valor recebido não bateu certo com o pedido. ' +
+        'Uma pessoa vai verificar e activar à mão. Não pague outra vez.';
+      $('b-fechar').textContent = 'Fechar';
+
+    } else if (como === 'demorou') {
+      caixa.classList.add('espera-mais');
+      $('fim-selo').innerHTML = RELOGIO;
+      $('fim-titulo').textContent = 'Ainda não chegou';
+      $('fim-conta').textContent = 'Se já escreveu o PIN, o plano entra assim que a ' +
+        'confirmação chegar. Guarde a referência. Não pague outra vez sem falar connosco.';
+      $('b-fechar').textContent = 'Fechar';
+
+    } else {
+      caixa.classList.add('mau');
+      $('fim-selo').innerHTML = CRUZ;
+      $('fim-titulo').textContent = 'Não foi';
+      $('fim-conta').textContent = d.mensagem || 'O pagamento não se concluiu. ' +
+        'Não foi cobrado nada.';
+      $('b-fechar').textContent = 'Fechar';
+      $('b-outra').style.display = 'flex';
+    }
+
+    mostrar('p-fim');
+    contarAoPai(como === 'bom' ? 'pago' : como,
+                { referencia: E.referencia, item: E.nome, valor: E.preco });
+  }
+
+  /* ---------------- cartão ----------------
+
+     O cartão sai desta janela: a MozPayment leva a pessoa à
+     página do banco. Numa iframe de 400px isso não cabe nem
+     deve caber — um formulário de cartão dentro da moldura de
+     outra pessoa é exactamente o que se ensina a não fazer.
+     Por isso abre-se por cima, em janela inteira.
+     ---------------------------------------------------------- */
+  $('b-cartao').addEventListener('click', async function () {
+    this.disabled = true;
+    dizer('');
+    try {
+      var r = await api('/pay-card', { tipo: TIPO, item: ITEM });
+      contarAoPai('cartao', { referencia: r.referencia, link: r.link });
+      if (window.parent !== window) window.open(r.link, '_blank', 'noopener');
+      else location.href = r.link;
+      this.disabled = false;
+    } catch (e) {
+      dizer(e.message);
+      this.disabled = false;
+    }
+  });
+
+  $('b-pagar').addEventListener('click', pagar);
+  $('b-outra').addEventListener('click', function () {
+    mostrar('p-numero');
+    $('b-pagar').disabled = false;
+    pintarNumero();
+  });
+  $('b-fechar').addEventListener('click', function () {
+    contarAoPai('fechar');
+    if (window.parent === window) location.href = '/dashboard/';
+  });
+
+  carregarItem();
+  pintarNumero();
+})();
+</script>
+</body>
+</html>
