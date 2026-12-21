@@ -1250,6 +1250,7 @@ function desenharRecebidos() {
 
 var GOOGLE_CLIENTE = '71130892366-bvsqg0t4f7krtdlt9eteokh02jj5us65.apps.googleusercontent.com';
 var GOOGLE_CHAVE   = 'AIzaSyDQ-__UW_K9hrSxPiq5VulSipMQmH3G-KI';
+var GOOGLE_PROJECTO = '71130892366';
 var GOOGLE_AMBITO  = 'https://www.googleapis.com/auth/drive.file';
 
 var DRIVE = { token: null, expira: 0, pedinte: null };
@@ -1344,8 +1345,17 @@ async function abrirDrive(botao) {
       .setIncludeFolders(true)
       .setSelectFolderEnabled(false);
 
+    /* O setAppId é obrigatório com o âmbito drive.file e a
+       sua falta não dá erro nenhum no seletor: a escolha
+       parece correr bem, devolve os identificadores, e é só
+       depois, ao ir buscar o ficheiro, que a Google responde
+       404 — como se não existisse. É aqui que se regista a
+       autorização por ficheiro. O valor é o número do
+       projecto na Google Cloud, não o identificador do
+       cliente. */
     new google.picker.PickerBuilder()
       .setTitle('Escolha o que trazer para o Bag Security')
+      .setAppId(GOOGLE_PROJECTO)
       .setOAuthToken(token)
       .setDeveloperKey(GOOGLE_CHAVE)
       .setLocale('pt')
