@@ -414,6 +414,30 @@ main{padding:16px 16px calc(104px + var(--baixo));flex:1}
 .escolhas button.forte .q{background:rgba(255,255,255,.14);color:var(--lima)}
 .escolhas button.forte span{color:#CFE3D4}
 
+/* A faixa que oferece as notificações. Fica dentro da lista
+   de recebidos, não presa ao topo do ecrã: um aviso que se
+   pode deslizar para fora da vista é um aviso, não um
+   bloqueio. */
+.faixa{
+  display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+  margin:0 0 16px;padding:16px 18px;border-radius:16px;
+  background:var(--verde);color:#fff;
+}
+.faixa b{display:block;font-size:15.5px;font-weight:600}
+.faixa span{display:block;font-size:13.5px;color:#CFE3D4;margin-top:3px;max-width:52ch}
+.faixa-botoes{margin-left:auto;display:flex;gap:9px;flex-wrap:wrap}
+.faixa .btn{background:rgba(255,255,255,.12);border-color:transparent;color:#fff}
+.faixa .btn:hover{background:rgba(255,255,255,.2)}
+.faixa .btn.forte{background:var(--lima);color:var(--tinta);font-weight:600}
+.faixa .btn.forte:hover{background:var(--lima-escuro)}
+.faixa.calma{background:var(--lima-suave);color:var(--tinta);border:1px solid var(--linha)}
+.faixa.calma span{color:var(--suave)}
+.faixa.calma .btn{background:var(--branco);border:1px solid var(--linha);color:var(--tinta)}
+@media (max-width:560px){
+  .faixa-botoes{margin-left:0;width:100%}
+  .faixa-botoes .btn{flex:1}
+}
+
 /* Só aparecem onde não há botão redondo. */
 .so-grande{display:none}
 @media (min-width:861px){.so-grande{display:inline-flex}}
@@ -1177,12 +1201,13 @@ function numeroCurto(n) {
 
 function desenharRecebidos() {
   var l = E.envios || [];
+  var aviso = faixaAvisos();
   if (!l.length) {
-    return $('area').innerHTML = '<div class="vazio">' +
+    return $('area').innerHTML = aviso + '<div class="vazio">' +
       '<svg viewBox="0 0 24 24">' + VISTAS[3].icone + '</svg>' +
       '<h3>Nada recebido</h3><p>Quando alguém lhe enviar um ficheiro, aparece aqui.</p></div>';
   }
-  $('area').innerHTML = '<div class="lista">' + l.map(function (e) {
+  $('area').innerHTML = aviso + '<div class="lista">' + l.map(function (e) {
     return '<article class="item" data-ficheiro="' + esc(e.ficheiroId) + '">' +
       '<div class="capa">' + icone('documento') + '</div>' +
       '<div class="corpo"><div class="nome">' + esc(e.ficheiro) + '</div>' +
@@ -1191,6 +1216,144 @@ function desenharRecebidos() {
       (e.mensagem ? '<div class="meta">« ' + esc(e.mensagem) + ' »</div>' : '') +
       '</div></article>';
   }).join('') + '</div>';
+}
+
+/* ============================================================
+   NOTIFICAÇÕES
+
+   O pedido de permissão vive aqui, nos Recebidos, e não numa
+   página de definições — é aqui que se percebe para que serve
+   ser avisado. Pedir à entrada, antes de a pessoa saber o que
+   lhe vai chegar, é a via rápida para um "Bloquear" que depois
+   já não se desfaz sem ir às definições do browser.
+   ============================================================ */
+
+var PUSH = { estado: 'por-saber', subscricao: null };
+
+function podeHaverPush() {
+  return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+}
+
+async function verPush() {
+  if (!podeHaverPush()) { PUSH.estado = 'impossivel'; return PUSH.estado; }
+  if (Notification.permission === 'denied') { PUSH.estado = 'bloqueado'; return PUSH.estado; }
+
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const s = await reg.pushManager.getSubscription();
+    PUSH.subscricao = s;
+    PUSH.estado = s ? 'ligado' : 'desligado';
+  } catch (e) {
+    PUSH.estado = 'impossivel';
+  }
+  return PUSH.estado;
+}
+
+/* A chave pública vem do servidor em base64 para endereços e
+   o browser quer bytes. */
+function chaveEmBytes(b64) {
+  var certo = (b64 + '='.repeat((4 - b64.length % 4) % 4))
+    .replace(/-/g, '+').replace(/_/g, '/');
+  var cru = atob(certo);
+  var saida = new Uint8Array(cru.length);
+  for (var i = 0; i < cru.length; i++) saida[i] = cru.charCodeAt(i);
+  return saida;
+}
+
+async function ligarPush(botao) {
+  if (botao) { botao.disabled = true; botao.textContent = 'A ligar…'; }
+  try {
+    const resposta = await Notification.requestPermission();
+    if (resposta !== 'granted') {
+      PUSH.estado = resposta === 'denied' ? 'bloqueado' : 'desligado';
+      avisar(resposta === 'denied'
+        ? 'Ficou bloqueado. Tem de o reabrir nas definições do browser.'
+        : 'Sem permissão, não dá para avisar.', 'mau');
+      return desenhar();
+    }
+
+    const chave = await api('/push-chave', {});
+    const reg = await navigator.serviceWorker.ready;
+    const s = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: chaveEmBytes(chave.chave)
+    });
+
+    const j = s.toJSON();
+    await api('/push-ligar', {
+      endpoint: j.endpoint,
+      p256dh:   j.keys.p256dh,
+      auth:     j.keys.auth
+    });
+
+    PUSH.subscricao = s;
+    PUSH.estado = 'ligado';
+    avisar('Pronto. Vai ser avisado quando chegar um ficheiro.', 'bom');
+  } catch (e) {
+    avisar('Não consegui ligar as notificações.', 'mau');
+  }
+  desenhar();
+}
+
+async function desligarPush() {
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const s = await reg.pushManager.getSubscription();
+    if (s) {
+      /* Primeiro o servidor, depois o browser: ao contrário,
+         se o segundo passo falhasse, ficava um endereço morto
+         na base de dados a receber envios para sempre. */
+      await api('/push-desligar', { endpoint: s.endpoint }).catch(function () {});
+      await s.unsubscribe();
+    }
+    PUSH.subscricao = null;
+    PUSH.estado = 'desligado';
+    avisar('Notificações desligadas.', 'bom');
+  } catch (e) {
+    avisar('Não consegui desligar.', 'mau');
+  }
+  desenhar();
+}
+
+async function testarPush(botao) {
+  if (botao) { botao.disabled = true; botao.textContent = 'A enviar…'; }
+  try {
+    const r = await api('/push-testar', {});
+    avisar(r.enviados
+      ? 'Enviada. Deve chegar num instante.'
+      : 'Não há nenhum aparelho ligado a esta conta.', r.enviados ? 'bom' : 'mau');
+  } catch (e) {
+    avisar('Não consegui enviar o teste.', 'mau');
+  }
+  if (botao) { botao.disabled = false; botao.textContent = 'Enviar um teste'; }
+}
+
+function faixaAvisos() {
+  if (PUSH.estado === 'impossivel' || PUSH.estado === 'por-saber') return '';
+
+  if (PUSH.estado === 'bloqueado') {
+    return '<div class="faixa calma">' +
+      '<div><b>Notificações bloqueadas</b>' +
+      '<span>Foram recusadas neste browser. Só se reabrem nas definições dele, ' +
+      'no cadeado ao lado do endereço.</span></div></div>';
+  }
+
+  if (PUSH.estado === 'ligado') {
+    return '<div class="faixa calma">' +
+      '<div><b>Avisos ligados neste aparelho</b>' +
+      '<span>Avisamos quando alguém lhe enviar um ficheiro.</span></div>' +
+      '<div class="faixa-botoes">' +
+      '<button class="btn" data-accao="push-testar">Enviar um teste</button>' +
+      '<button class="btn" data-accao="push-desligar">Desligar</button>' +
+      '</div></div>';
+  }
+
+  return '<div class="faixa">' +
+    '<div><b>Quer saber quando chegar um ficheiro?</b>' +
+    '<span>Avisamos neste aparelho, mesmo com a aplicação fechada.</span></div>' +
+    '<div class="faixa-botoes">' +
+    '<button class="btn forte" data-accao="push-ligar">Avisar-me</button>' +
+    '</div></div>';
 }
 
 function desenharCaminho() {
@@ -2012,6 +2175,10 @@ var ACCOES = {
      Carregar continua a ser o primeiro e é o único pintado,
      porque é o que se faz quase sempre. Custa um toque a mais;
      em troca, as outras duas passam a existir. */
+  'push-ligar':    function (_, b) { ligarPush(b); },
+  'push-desligar': function ()     { desligarPush(); },
+  'push-testar':   function (_, b) { testarPush(b); },
+
   'mais': function () {
     function linha(id, classe, icone, titulo, abaixo) {
       return '<button id="mais-' + id + '" class="' + classe + '">' +
@@ -2199,7 +2366,10 @@ document.addEventListener('click', function (ev) {
 
   if ((alvo = ev.target.closest('[data-accao]'))) {
     var f = ACCOES[alvo.getAttribute('data-accao')];
-    if (f) { ev.preventDefault(); return f(alvo.getAttribute('data-id')); }
+    /* O segundo argumento é o próprio botão, para quem precisa
+       de o desactivar enquanto espera. Quem não precisa,
+       ignora-o. */
+    if (f) { ev.preventDefault(); return f(alvo.getAttribute('data-id'), alvo); }
   }
   if ((alvo = ev.target.closest('[data-vista]'))) return irVista(alvo.getAttribute('data-vista'));
   if ((alvo = ev.target.closest('[data-ir-pasta]'))) return irParaPasta(alvo.getAttribute('data-ir-pasta'));
@@ -2429,6 +2599,13 @@ if ('serviceWorker' in navigator) {
     if (String(e.message).indexOf('sessao') === -1) avisar(e.message, 'mau');
   }
   await carregar();
+
+  /* Depois de a lista estar no ecrã. Saber o estado das
+     notificações obriga a esperar pelo service worker, e isso
+     não pode atrasar o que a pessoa veio ver. */
+  verPush().then(function () {
+    if (E.vista === 'recebidos') desenhar();
+  }).catch(function () {});
 })();
 
 })();
