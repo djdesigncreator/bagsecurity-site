@@ -597,11 +597,30 @@ $('f-criar').addEventListener('submit', async function (e) {
   ocupado($('b-criar'), true, 'Criar conta');
   recado('');
   try {
-    await auth('/signup', {
+    var r = await auth('/signup', {
       email: email, password: pass,
       data: { full_name: nome },
       gotrue_meta_security: {}
     });
+
+    /* O Supabase nunca responde "esse email ja tem conta": seria
+       dizer a qualquer pessoa quem esta registado aqui, bastando
+       perguntar. Em vez disso devolve 200 com um utilizador de
+       fachada, identities vazio, e nao envia email nenhum.
+
+       Sem este teste a pagina dizia "falta confirmar o email" a
+       quem ja tinha conta, e a pessoa ficava a espera de um email
+       que nunca ia sair. E acontece mais do que parece: esta base
+       de contas e partilhada com a outra aplicacao, por isso quem
+       ja usa essa ja tem conta aqui sem saber. */
+    if (r && r.identities && r.identities.length === 0) {
+      mostrar('entrar');
+      $('e-email').value = email;
+      recado('Já existe uma conta com este email. Entre com a sua password — ' +
+             'ou, se não se lembrar dela, use "Esqueci-me da password".');
+      return;
+    }
+
     $('confirme-email').textContent = email;
     mostrar('confirme');
     recado('Conta criada. Falta confirmar o email.', 'bom');
