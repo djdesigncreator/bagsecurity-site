@@ -1313,7 +1313,137 @@ async function enviarPorTus(u, tus) {
    ============================================================ */
 
 function abrirJanela(html) { $('janela').innerHTML = html; $('fundo').classList.add('aberto'); }
-function fecharJanela() { $('fundo').classList.remove('aberto'); }
+
+/* ============================================================
+   PERGUNTAS
+
+   O browser traz janelas próprias para isto — prompt, confirm.
+   Têm três defeitos. Ficam com o ar do browser e não com o da
+   aplicação, e anunciam-se com "bag-security.com diz", que é a
+   mesma frase com que os sites aldrabões assustam as pessoas.
+   São impossíveis de traduzir ou de explicar: os botões dizem
+   OK e Cancel, e mais nada cabe lá. E, a pior de todas, travam
+   a página inteira enquanto estão abertas — nada pinta, nada
+   corre, e um envio a decorrer fica parado à espera de uma
+   resposta que pode nunca vir.
+
+   Estas usam a janela que a aplicação já tem, devolvem uma
+   promessa, e deixam o resto a trabalhar por trás.
+   ============================================================ */
+
+/* Quem está à espera de resposta. Guardado aqui fora para que
+   TODOS os caminhos de fecho — o Escape, o clique no fundo, o
+   botão Cancelar — devolvam resposta. Sem isto, fechar pelo
+   Escape deixava quem perguntou à espera para sempre. */
+var perguntaPendente = null;
+
+function fecharJanela() {
+  $('fundo').classList.remove('aberto');
+  if (perguntaPendente) {
+    var responder = perguntaPendente;
+    perguntaPendente = null;
+    responder(null);
+  }
+}
+
+/* Devolve o texto escrito, ou null se desistiu. */
+function perguntar(o) {
+  o = o || {};
+  return new Promise(function (resolve) {
+    abrirJanela(
+      '<div class="cabeca"><h2>' + esc(o.titulo || 'Escreva') + '</h2>' +
+        (o.texto ? '<p>' + esc(o.texto) + '</p>' : '') + '</div>' +
+      '<div class="corpo"><div class="campo">' +
+        (o.etiqueta ? '<label for="q-valor">' + esc(o.etiqueta) + '</label>' : '') +
+        '<input type="text" id="q-valor" autocomplete="off" spellcheck="false" ' +
+          'placeholder="' + esc(o.exemplo || '') + '" value="' + esc(o.valor || '') + '">' +
+        (o.dica ? '<div class="dica">' + esc(o.dica) + '</div>' : '') +
+      '</div></div>' +
+      '<div class="pes">' +
+        '<button class="btn" data-accao="fechar-janela">Cancelar</button>' +
+        '<button class="btn forte" id="q-sim">' + esc(o.botao || 'Confirmar') + '</button>' +
+      '</div>');
+
+    perguntaPendente = resolve;
+    var campo = $('q-valor');
+
+    function aceitar() {
+      var v = campo.value;
+      if (!v.trim()) { campo.focus(); return; }
+      perguntaPendente = null;
+      fecharJanela();
+      resolve(v.trim());
+    }
+    $('q-sim').onclick = aceitar;
+    campo.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); aceitar(); }
+    });
+
+    /* No telemóvel o teclado a saltar para cima assim que a
+       folha sobe fica atabalhoado; num ecrã grande o foco é o
+       que se espera. */
+    if (window.innerWidth > 860) { campo.focus(); campo.select(); }
+  });
+}
+
+/* Devolve true ou false. */
+function confirmar(o) {
+  o = o || {};
+  return new Promise(function (resolve) {
+    abrirJanela(
+      '<div class="cabeca"><h2>' + esc(o.titulo || 'Tem a certeza?') + '</h2>' +
+        (o.texto ? '<p>' + esc(o.texto) + '</p>' : '') + '</div>' +
+      '<div class="pes" style="padding-top:18px">' +
+        '<button class="btn" data-accao="fechar-janela">' + esc(o.nao || 'Cancelar') + '</button>' +
+        '<button class="btn ' + (o.perigo ? 'perigo' : 'forte') + '" id="q-sim">' +
+          esc(o.sim || 'Confirmar') + '</button>' +
+      '</div>');
+
+    perguntaPendente = function () { resolve(false); };
+    $('q-sim').onclick = function () {
+      perguntaPendente = null;
+      fecharJanela();
+      resolve(true);
+    };
+  });
+}
+
+/* Escolher uma pasta de uma lista, em vez de escrever o nome.
+   Escrever à mão falhava sempre que a pessoa trocasse uma
+   letra ou um acento, e não havia maneira de saber que nomes
+   eram aceites sem fechar a janela para ir ver. */
+function escolherPasta(o) {
+  o = o || {};
+  return new Promise(function (resolve) {
+    var pastas = (E.pastas || []).filter(function (p) { return !o.excepto || p.id !== o.excepto; });
+    var opcoes = '<option value="">Os meus ficheiros (raiz)</option>' +
+      pastas.map(function (p) {
+        return '<option value="' + esc(p.id) + '">' + esc(p.nome) + '</option>';
+      }).join('');
+
+    abrirJanela(
+      '<div class="cabeca"><h2>' + esc(o.titulo || 'Mover para') + '</h2>' +
+        (o.texto ? '<p>' + esc(o.texto) + '</p>' : '') + '</div>' +
+      '<div class="corpo"><div class="campo">' +
+        '<label for="q-pasta">Pasta de destino</label>' +
+        '<select id="q-pasta">' + opcoes + '</select>' +
+        (pastas.length ? '' :
+          '<div class="dica">Ainda não há pastas aqui. Só pode mover para a raiz.</div>') +
+      '</div></div>' +
+      '<div class="pes">' +
+        '<button class="btn" data-accao="fechar-janela">Cancelar</button>' +
+        '<button class="btn forte" id="q-sim">Mover</button>' +
+      '</div>');
+
+    perguntaPendente = resolve;
+    $('q-sim').onclick = function () {
+      var v = $('q-pasta').value;
+      perguntaPendente = null;
+      fecharJanela();
+      resolve({ pasta: v || null });
+    };
+  });
+}
 
 function janelaPartilhar(f) {
   abrirJanela(
@@ -1552,17 +1682,20 @@ var ACCOES = {
   'planos': janelaPlanos,
   'ir-recebidos': function () { irVista('recebidos'); },
 
-  'sair': function () {
-    if (!confirm('Sair da conta?')) return;
+  'sair': async function () {
+    if (!await confirmar({ titulo: 'Sair da conta?',
+      texto: 'Os seus ficheiros ficam onde estão. Volta a entrar quando quiser.',
+      sim: 'Sair' })) return;
     try { localStorage.removeItem(GUARDA); } catch (e) {}
     paraLogin();
   },
 
   'nova-pasta': async function () {
-    var nome = prompt('Nome da pasta');
-    if (!nome || !nome.trim()) return;
+    var nome = await perguntar({ titulo: 'Nova pasta', etiqueta: 'Nome da pasta',
+      exemplo: 'Contratos', botao: 'Criar' });
+    if (!nome) return;
     try {
-      await api('/folder', { nome: nome.trim(), pai: E.pasta });
+      await api('/folder', { nome: nome, pai: E.pasta });
       avisar('Pasta criada.', 'bom'); carregar();
     } catch (e) { avisar(e.message, 'mau'); }
   },
@@ -1596,7 +1729,12 @@ var ACCOES = {
 
   'apagar': async function () {
     var ids = Object.keys(E.escolhidos);
-    if (!confirm('Mandar ' + ids.length + ' para a lixeira?')) return;
+    if (!await confirmar({
+      titulo: 'Mandar ' + ids.length + (ids.length > 1 ? ' ficheiros' : ' ficheiro') + ' para a lixeira?',
+      texto: ids.length > 1
+        ? 'Ficam na lixeira e pode repô-los. O espaço só volta quando os eliminar de vez.'
+        : 'Fica na lixeira e pode repô-lo. O espaço só volta quando o eliminar de vez.',
+      sim: 'Mandar para a lixeira' })) return;
     try {
       await api('/delete', { ids: ids });
       avisar('Na lixeira. Pode repor.', 'bom');
@@ -1620,7 +1758,10 @@ var ACCOES = {
 
   'eliminar': async function () {
     var ids = Object.keys(E.escolhidos);
-    if (!confirm('Eliminar ' + ids.length + ' de vez? Isto não tem volta.')) return;
+    if (!await confirmar({
+      titulo: 'Eliminar ' + ids.length + (ids.length > 1 ? ' ficheiros' : ' ficheiro') + ' de vez?',
+      texto: 'Isto não tem volta: os ficheiros são apagados do armazenamento e não há como os trazer de volta.',
+      sim: 'Eliminar de vez', perigo: true })) return;
     try {
       await api('/purge', { ids: ids });
       avisar('Eliminado.', 'bom');
@@ -1630,28 +1771,23 @@ var ACCOES = {
   },
 
   'mover': async function () {
-    var destino = prompt('Para onde? Escreva o nome da pasta, ou deixe vazio para a raiz.');
-    if (destino === null) return;
-    var alvo = null;
-    if (destino.trim()) {
-      var achada = E.pastas.filter(function (p) {
-        return p.nome.toLowerCase() === destino.trim().toLowerCase();
-      })[0];
-      if (!achada) return avisar('Não há nenhuma pasta com esse nome aqui.', 'mau');
-      alvo = achada.id;
-    }
+    var quantos = Object.keys(E.escolhidos).length;
+    var escolha = await escolherPasta({
+      texto: quantos + (quantos > 1 ? ' ficheiros escolhidos' : ' ficheiro escolhido') });
+    if (!escolha) return;
     try {
-      await api('/move', { ids: Object.keys(E.escolhidos), pasta: alvo });
+      await api('/move', { ids: Object.keys(E.escolhidos), pasta: escolha.pasta });
       avisar('Movido.', 'bom'); E.escolhidos = {}; carregar();
     } catch (e) { avisar(e.message, 'mau'); }
   },
 
   'renomear': async function (id) {
     var f = E.ficheiros.filter(function (x) { return x.id === id; })[0];
-    var nome = prompt('Nome novo', f ? f.nome : '');
-    if (!nome || !nome.trim()) return;
+    var nome = await perguntar({ titulo: 'Mudar o nome', etiqueta: 'Nome novo',
+      valor: f ? f.nome : '', botao: 'Guardar' });
+    if (!nome) return;
     try {
-      await api('/rename', { id: id, nome: nome.trim() });
+      await api('/rename', { id: id, nome: nome });
       avisar('Nome mudado.', 'bom'); fecharJanela(); carregar();
     } catch (e) { avisar(e.message, 'mau'); }
   },
@@ -1832,8 +1968,22 @@ var contaArrastos = 0;
 
   document.addEventListener('touchstart', comecar, { passive: true });
   document.addEventListener('touchmove', parar, { passive: true });
-  document.addEventListener('touchend', parar);
   document.addEventListener('touchcancel', parar);
+
+  /* A guarda tem de se apagar sozinha.
+
+     Ela existe para comer o clique que o browser inventa logo a
+     seguir a um carregar-sem-largar. Mas nem todos os browsers
+     inventam esse clique — no Android muitas vezes nao vem
+     nenhum. Se a guarda ficasse levantada a espera dele, era o
+     TOQUE SEGUINTE da pessoa que era comido, em qualquer sitio
+     da pagina, sem explicacao nenhuma. Meio segundo chega para
+     o clique inventado e e curto de mais para apanhar um toque
+     a serio. */
+  document.addEventListener('touchend', function () {
+    parar();
+    if (escolheu) setTimeout(function () { escolheu = false; }, 400);
+  });
 
   /* O dedo que acabou de escolher não deve também abrir o
      ficheiro. Apanha-se o clique na descida, antes de chegar a

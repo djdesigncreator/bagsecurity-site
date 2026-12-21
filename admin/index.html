@@ -189,6 +189,30 @@ main{padding:16px 16px calc(84px + var(--baixo));max-width:1180px;margin:0 auto}
   backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
 }
 .fundo.aberto{display:flex}
+
+/* A camada das perguntas vive ACIMA da ficha: quase todas
+   aparecem com a ficha de uma conta ja aberta por tras. */
+.preto{
+  position:fixed;inset:0;background:rgba(3,18,8,.8);z-index:70;
+  display:none;align-items:center;justify-content:center;padding:18px;
+  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+}
+.preto.aberto{display:flex}
+.caixa{
+  background:var(--noite);border:1px solid var(--linha);border-radius:16px;
+  width:100%;max-width:440px;padding:22px;
+}
+.caixa h3{margin:0 0 7px;font-family:Outfit,sans-serif;font-size:19px;
+  letter-spacing:-.02em;color:#fff}
+.caixa p{margin:0 0 16px;color:var(--suave);font-size:14px;line-height:1.5}
+.caixa label{display:block;font-size:13px;font-weight:600;color:var(--suave);margin-bottom:6px}
+.caixa input{
+  width:100%;background:var(--painel);border:1px solid var(--linha);border-radius:10px;
+  padding:12px;font:inherit;font-size:16px;color:var(--tinta);min-height:48px;
+  box-sizing:border-box;
+}
+.caixa input:focus{outline:none;border-color:var(--lima)}
+.caixa .pes{display:flex;gap:9px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
 .ficha{
   background:var(--noite);border:1px solid var(--linha);
   border-radius:18px 18px 0 0;width:100%;max-width:620px;
@@ -383,6 +407,7 @@ main{padding:16px 16px calc(84px + var(--baixo));max-width:1180px;margin:0 auto}
 </main>
 
 <div class="fundo" id="fundo"><div class="ficha" id="ficha"></div></div>
+<div class="preto" id="preto"><div class="caixa" id="caixa"></div></div>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
 <script>
@@ -477,6 +502,98 @@ function quando(d) {
   return x.toLocaleDateString('pt-PT', { day: '2-digit', month: 'short' }) + ' · ' +
          x.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
 }
+/* ============================================================
+   PERGUNTAS
+
+   As do browser diziam "bag-security.com diz", travavam a
+   pagina toda e nao se traduzem. Num painel onde se desactiva
+   contas e se aplica dinheiro, a pergunta tem de dizer com
+   todas as letras o que vai acontecer — e nos botoes OK/Cancel
+   do browser isso nao cabe.
+   ============================================================ */
+
+var respostaPendente = null;
+
+function fecharPergunta() {
+  $('preto').classList.remove('aberto');
+  $('caixa').innerHTML = '';
+  if (respostaPendente) {
+    var responder = respostaPendente;
+    respostaPendente = null;
+    responder(null);
+  }
+}
+
+function abrirPergunta(html) {
+  $('caixa').innerHTML = html;
+  $('preto').classList.add('aberto');
+}
+
+/* Texto escrito, ou null. Ao contrario do prompt do browser,
+   aceita resposta vazia quando quem pergunta o permite — o
+   motivo de uma accao pode legitimamente ficar em branco. */
+function perguntar(o) {
+  o = o || {};
+  return new Promise(function (resolve) {
+    abrirPergunta(
+      '<h3>' + esc(o.titulo || 'Escreva') + '</h3>' +
+      (o.texto ? '<p>' + esc(o.texto) + '</p>' : '') +
+      (o.etiqueta ? '<label for="q-valor">' + esc(o.etiqueta) + '</label>' : '') +
+      '<input type="text" id="q-valor" autocomplete="off" ' +
+        'placeholder="' + esc(o.exemplo || '') + '" value="' + esc(o.valor || '') + '">' +
+      '<div class="pes">' +
+        '<button class="btn" id="q-nao">Cancelar</button>' +
+        '<button class="btn forte" id="q-sim">' + esc(o.botao || 'Confirmar') + '</button>' +
+      '</div>');
+
+    respostaPendente = resolve;
+    var campo = $('q-valor');
+
+    function aceitar() {
+      var v = campo.value.trim();
+      if (!v && !o.aceitaVazio) { campo.focus(); return; }
+      respostaPendente = null;
+      fecharPergunta();
+      resolve(v);
+    }
+    $('q-sim').onclick = aceitar;
+    $('q-nao').onclick = fecharPergunta;
+    campo.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); aceitar(); }
+    });
+    if (window.innerWidth > 860) { campo.focus(); campo.select(); }
+  });
+}
+
+function confirmar(o) {
+  o = o || {};
+  return new Promise(function (resolve) {
+    abrirPergunta(
+      '<h3>' + esc(o.titulo || 'Tem a certeza?') + '</h3>' +
+      (o.texto ? '<p>' + esc(o.texto) + '</p>' : '') +
+      '<div class="pes">' +
+        '<button class="btn" id="q-nao">' + esc(o.nao || 'Cancelar') + '</button>' +
+        '<button class="btn ' + (o.perigo ? 'perigo' : 'forte') + '" id="q-sim">' +
+          esc(o.sim || 'Confirmar') + '</button>' +
+      '</div>');
+
+    respostaPendente = function () { resolve(false); };
+    $('q-sim').onclick = function () {
+      respostaPendente = null;
+      fecharPergunta();
+      resolve(true);
+    };
+    $('q-nao').onclick = fecharPergunta;
+  });
+}
+
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && $('preto').classList.contains('aberto')) fecharPergunta();
+});
+document.addEventListener('click', function (e) {
+  if (e.target === $('preto')) fecharPergunta();
+});
+
 function esc(v) {
   return String(v == null ? '' : v)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -690,7 +807,10 @@ function ligarFicha(id, d) {
   $('b-plano').onclick = async function () {
     var plano = $('f-plano').value;
     var dias  = Number($('f-dias').value) || 30;
-    var motivo = prompt('Porquê? (fica no registo)', '');
+    var motivo = await perguntar({ titulo: 'Mudar o plano',
+      texto: 'Fica registado em seu nome. Escreva porquê, para quem vier a seguir perceber.',
+      etiqueta: 'Motivo', exemplo: 'Pagou por transferência bancária',
+      botao: 'Aplicar plano', aceitaVazio: true });
     if (motivo === null) return;
 
     this.disabled = true;
@@ -705,7 +825,10 @@ function ligarFicha(id, d) {
   $('b-espaco').onclick = async function () {
     var mb = Number($('f-mb').value);
     if (!mb) return avisar('Escreva quantos megabytes.', 'mau');
-    var motivo = prompt('Porquê? (fica no registo)', '');
+    var motivo = await perguntar({ titulo: 'Dar espaço extra',
+      texto: mb + ' MB para esta conta, fora do plano. Fica registado em seu nome.',
+      etiqueta: 'Motivo', exemplo: 'Compensação por falha do serviço',
+      botao: 'Dar espaço', aceitaVazio: true });
     if (motivo === null) return;
 
     this.disabled = true;
@@ -718,7 +841,9 @@ function ligarFicha(id, d) {
 
   $('b-activar').onclick = async function () {
     var activar = !d.conta.activa;
-    if (!activar && !confirm('Desactivar esta conta? A pessoa deixa de conseguir entrar.')) return;
+    if (!activar && !await confirmar({ titulo: 'Desactivar esta conta?',
+      texto: 'A pessoa deixa de conseguir entrar e de aceder aos ficheiros. Os ficheiros não são apagados, e pode reactivar quando quiser.',
+      sim: 'Desactivar', perigo: true })) return;
 
     this.disabled = true;
     try {
@@ -739,7 +864,9 @@ function ligarFicha(id, d) {
 
   $('b-admin').onclick = async function () {
     var dar = !d.conta.admin;
-    if (dar && !confirm('Dar administração? Passa a ver e mudar todas as contas.')) return;
+    if (dar && !await confirmar({ titulo: 'Dar administração?',
+      texto: 'Passa a ver e a mudar TODAS as contas, os pagamentos e o registo — incluindo a sua. Só dê a quem confia por inteiro.',
+      sim: 'Dar administração', perigo: true })) return;
 
     this.disabled = true;
     try {
@@ -859,9 +986,10 @@ document.addEventListener('click', function (e) {
 async function destravarPagamento(botao) {
   var ref = botao.getAttribute('data-destravar');
 
-  if (!confirm('Destravar o pagamento ' + ref + '?\n\n' +
-               'Confirme primeiro no painel da MozPayment que o dinheiro entrou. ' +
-               'Isto aplica o plano à conta e fica registado em seu nome.')) return;
+  if (!await confirmar({ titulo: 'Destravar ' + ref + '?',
+    texto: 'Confirme primeiro no painel da MozPayment que o dinheiro entrou mesmo. ' +
+           'Isto aplica o plano à conta e fica registado em seu nome.',
+    sim: 'Confirmei, aplicar' })) return;
 
   botao.disabled = true;
   botao.textContent = 'A aplicar…';
