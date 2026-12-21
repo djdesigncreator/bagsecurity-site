@@ -1290,20 +1290,52 @@ function pedirTokenGoogle() {
       }
       falhou(new Error('não autorizou o acesso'));
     };
-    DRIVE.pedinte.error_callback = function () {
-      falhou(new Error('a janela da Google foi fechada'));
+    DRIVE.pedinte.error_callback = function (e) {
+      var t = (e && e.type) || '';
+      if (t === 'popup_failed_to_open') {
+        return falhou(new Error('O browser bloqueou a janela da Google. ' +
+          'Permita janelas para este site e tente outra vez.'));
+      }
+      falhou(new Error('A janela da Google foi fechada.'));
     };
     DRIVE.pedinte.requestAccessToken({ prompt: '' });
   });
 }
 
-async function abrirDrive(botao) {
-  if (botao) { botao.disabled = true; }
-  try {
-    await Promise.all([
+/* Os scripts da Google são pedidos cedo, mal a aplicação
+   abre, e não no momento do clique. A razão não é velocidade:
+   é que esperar por eles dentro do clique quebra a cadeia do
+   gesto do utilizador, e o Chrome bloqueia então a janela de
+   consentimento — em silêncio, sem erro e sem aviso. O botão
+   ficava a girar para sempre e não havia nada nos registos. */
+var driveAPedir = null;
+function prepararDrive() {
+  if (!driveAPedir) {
+    driveAPedir = Promise.all([
       carregarScript('https://accounts.google.com/gsi/client'),
       carregarScript('https://apis.google.com/js/api.js')
-    ]);
+    ]).catch(function () { driveAPedir = null; });
+  }
+  return driveAPedir;
+}
+
+async function abrirDrive(botao) {
+  if (botao) { botao.disabled = true; }
+
+  /* A rede de protecção: se a Google não responder nem para
+     dizer que não, o botão volta ao normal em vez de ficar
+     preso. */
+  var destravar = setTimeout(function () {
+    if (botao) botao.disabled = false;
+  }, 45000);
+
+  try {
+    if (!(window.google && google.accounts && google.accounts.oauth2)) {
+      await prepararDrive();
+      /* Chegados aqui já se perdeu o gesto: em vez de abrir uma
+         janela que o browser vai engolir, pede-se outro toque. */
+      throw new Error('A Google acabou de carregar. Toque outra vez.');
+    }
 
     var token = await pedirTokenGoogle();
     await new Promise(function (ok) { gapi.load('picker', { callback: ok }); });
@@ -1328,6 +1360,7 @@ async function abrirDrive(botao) {
   } catch (e) {
     avisar(e.message, 'mau');
   }
+  clearTimeout(destravar);
   if (botao) { botao.disabled = false; }
 }
 
@@ -2832,6 +2865,10 @@ if ('serviceWorker' in navigator) {
   verPush().then(function () {
     if (E.vista === 'recebidos') desenhar();
   }).catch(function () {});
+
+  /* Sem esperar: só para que o botão do Drive esteja pronto
+     quando a pessoa lá chegar. */
+  prepararDrive();
 })();
 
 })();
