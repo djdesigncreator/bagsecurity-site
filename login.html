@@ -112,27 +112,41 @@ h1,h2,h3,.marca{font-family:Outfit,'Public Sans',sans-serif;letter-spacing:-.02e
   display:block;font-size:13.5px;font-weight:600;color:var(--suave);
   margin-bottom:5px;
 }
-.campo input{
-  width:100%;border:none;border-bottom:2px solid var(--linha);
-  background:transparent;padding:9px 2px;font:inherit;font-size:16.5px;
-  color:var(--tinta);transition:border-color .16s;
-}
-/* O campo é uma linha, não uma caixa — por isso o foco engrossa
-   a linha e acende o fundo, em vez de desenhar uma caixa à volta
-   que contraria o desenho. O anel só aparece a quem navega pelo
-   teclado, que é quem precisa dele. */
-.campo input:focus{outline:none;border-bottom-color:var(--lima);background:var(--branco)}
-.campo input:focus-visible{box-shadow:0 2px 0 0 var(--lima);outline:2px solid rgba(122,196,35,.45);outline-offset:1px}
-.campo input::placeholder{color:#A9BBA9}
-.campo input:disabled{color:var(--suave)}
+/* Campos em caixa, com ar por dentro.
 
-.olho{position:relative}
-.olho button{
-  position:absolute;right:0;bottom:7px;background:none;border:none;cursor:pointer;
-  color:var(--suave);padding:4px;line-height:0;
+   Eram linhas com dois pixeis de margem: o texto nascia colado
+   a borda e, num telemovel, o dedo nao tinha onde acertar. Uma
+   caixa com 16px de cada lado e 54 de altura da espaco ao texto
+   e um alvo de toque que se acerta. */
+.campo input{
+  width:100%;border:1.5px solid var(--linha);border-radius:13px;
+  background:var(--fundo);padding:15px 17px;font:inherit;font-size:16.5px;
+  color:var(--tinta);min-height:54px;
+  transition:border-color .16s,background .16s;
 }
-.olho button:hover{color:var(--tinta)}
-.olho input{padding-right:34px}
+.campo input:hover{border-color:#CBDCC6}
+.campo input:focus{outline:none;border-color:var(--lima);background:var(--branco)}
+.campo input:focus-visible{outline:2px solid rgba(122,196,35,.5);outline-offset:1px}
+.campo input::placeholder{color:#A9BBA9}
+.campo input:disabled{color:var(--suave);opacity:.7}
+
+/* O molde envolve APENAS o campo e o botao.
+
+   Antes o botao posicionava-se contra o bloco inteiro, que
+   inclui o rotulo em cima e os avisos em baixo — bastava o
+   aviso aparecer para o olho saltar de sitio. Agora o seu
+   centro e o centro do campo, e nada do que se acrescente a
+   volta o move. */
+.molde-olho{position:relative;display:block}
+.molde-olho button{
+  position:absolute;right:8px;top:50%;transform:translateY(-50%);
+  background:none;border:none;cursor:pointer;color:var(--suave);
+  padding:9px;line-height:0;border-radius:9px;
+}
+.molde-olho button:hover{color:var(--tinta);background:var(--lima-suave)}
+.molde-olho button:focus-visible{outline:2px solid var(--lima);outline-offset:1px}
+/* O olho nao pode ficar por cima do que se escreve. */
+.molde-olho input{padding-right:52px}
 
 .botao{
   width:100%;background:var(--verde);color:#fff;border:none;
@@ -296,12 +310,14 @@ h1,h2,h3,.marca{font-family:Outfit,'Public Sans',sans-serif;letter-spacing:-.02e
           </div>
           <div class="campo olho">
             <label for="e-pass">Password</label>
-            <input type="password" id="e-pass" autocomplete="current-password" required>
-            <button type="button" data-olho="e-pass" aria-label="Mostrar a password">
+            <span class="molde-olho">
+              <input type="password" id="e-pass" autocomplete="current-password" required>
+              <button type="button" data-olho="e-pass" aria-label="Mostrar a password">
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>
               </svg>
             </button>
+            </span>
           
             <div class="ajuda" id="aj-e-pass"></div>
           </div>
@@ -329,12 +345,14 @@ h1,h2,h3,.marca{font-family:Outfit,'Public Sans',sans-serif;letter-spacing:-.02e
           </div>
           <div class="campo olho">
             <label for="c-pass">Password</label>
-            <input type="password" id="c-pass" autocomplete="new-password" placeholder="Pelo menos 8 caracteres" required>
-            <button type="button" data-olho="c-pass" aria-label="Mostrar a password">
+            <span class="molde-olho">
+              <input type="password" id="c-pass" autocomplete="new-password" placeholder="Pelo menos 8 caracteres" required>
+              <button type="button" data-olho="c-pass" aria-label="Mostrar a password">
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>
               </svg>
             </button>
+            </span>
           
             <div class="forca" id="fc-c-pass"><i></i><i></i><i></i><i></i></div>
             <div class="ajuda" id="aj-c-pass"></div>
@@ -366,12 +384,14 @@ h1,h2,h3,.marca{font-family:Outfit,'Public Sans',sans-serif;letter-spacing:-.02e
         <form id="f-nova" novalidate>
           <div class="campo olho">
             <label for="n-pass">Nova password</label>
-            <input type="password" id="n-pass" autocomplete="new-password" placeholder="Pelo menos 8 caracteres" required>
-            <button type="button" data-olho="n-pass" aria-label="Mostrar a password">
+            <span class="molde-olho">
+              <input type="password" id="n-pass" autocomplete="new-password" placeholder="Pelo menos 8 caracteres" required>
+              <button type="button" data-olho="n-pass" aria-label="Mostrar a password">
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>
               </svg>
             </button>
+            </span>
           
             <div class="forca" id="fc-n-pass"><i></i><i></i><i></i><i></i></div>
             <div class="ajuda" id="aj-n-pass"></div>
