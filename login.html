@@ -202,6 +202,33 @@ h1,h2,h3,.marca{font-family:Outfit,'Public Sans',sans-serif;letter-spacing:-.02e
 }
 
 /* ============================================================
+   ENTRAR COM O GOOGLE
+
+   O botao segue as regras de marca da Google: fundo branco,
+   borda cinzenta, o logotipo de quatro cores, e a frase
+   "Continuar com Google". Nao se tinge de verde nem se mete o
+   logotipo dentro de um botao da nossa cor — essa e a maneira
+   mais rapida de a Google recusar a aplicacao na revisao.
+   ============================================================ */
+.ou{
+  display:flex;align-items:center;gap:14px;margin:20px 0;
+  color:var(--suave);font-size:13px;
+}
+.ou::before,.ou::after{content:'';flex:1;height:1px;background:var(--linha)}
+
+.google{
+  width:100%;background:#fff;border:1.5px solid #DADCE0;border-radius:13px;
+  min-height:54px;padding:14px 18px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  font-family:'Public Sans',sans-serif;font-size:16px;font-weight:600;color:#3C4043;
+  transition:background .14s,border-color .14s;
+}
+.google:hover{background:#F8F9FA;border-color:#C6C9CD}
+.google:focus-visible{outline:2px solid var(--lima);outline-offset:2px}
+.google:disabled{opacity:.6;cursor:not-allowed}
+.google svg{width:21px;height:21px;flex:none}
+
+/* ============================================================
    AJUDAS DOS CAMPOS
 
    Nada disto e enfeite. Cada uma existe por causa de uma
@@ -323,6 +350,17 @@ h1,h2,h3,.marca{font-family:Outfit,'Public Sans',sans-serif;letter-spacing:-.02e
           </div>
           <button type="submit" class="botao" id="b-entrar">Entrar</button>
         </form>
+          <div class="ou">ou</div>
+          <button type="button" class="google" data-google>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.4a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.6-5.2 3.6-8.8z"/>
+              <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/>
+              <path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8l4-3.1z"/>
+              <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/>
+            </svg>
+            Continuar com Google
+          </button>
+
         <div class="ligacoes">
           <a data-ir="criar">Criar conta</a>
           <a data-ir="recuperar">Esqueci-me da password</a>
@@ -359,6 +397,17 @@ h1,h2,h3,.marca{font-family:Outfit,'Public Sans',sans-serif;letter-spacing:-.02e
           </div>
           <button type="submit" class="botao" id="b-criar">Criar conta</button>
         </form>
+          <div class="ou">ou</div>
+          <button type="button" class="google" data-google>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.4a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.6-5.2 3.6-8.8z"/>
+              <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/>
+              <path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8l4-3.1z"/>
+              <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/>
+            </svg>
+            Criar conta com Google
+          </button>
+
         <div class="ligacoes"><a data-ir="entrar">Já tenho conta</a></div>
       </div>
 
@@ -761,6 +810,22 @@ function lerEndereco() {
     mostrar('nova');
     return;
   }
+  /* O regresso do Google nao traz "type" nenhum — traz apenas
+     os tokens. Sem este caso, quem entrasse pelo Google voltava
+     a esta pagina, via o token ser deitado fora, e ficava a
+     olhar para o ecra de entrar sem perceber porque e que nao
+     tinha entrado. */
+  if (!tipo && p.get('refresh_token')) {
+    guardarSessao({
+      access_token: token,
+      refresh_token: p.get('refresh_token'),
+      expires_in: p.get('expires_in')
+    });
+    recado('A entrar…', 'bom');
+    entrar();
+    return;
+  }
+
   if (tipo === 'signup' || tipo === 'magiclink' || tipo === 'invite') {
     guardarSessao({
       access_token: token,
@@ -824,6 +889,31 @@ lerEndereco();
 if (!tokenRecuperar && jaEntrou() && !window.location.hash) {
   window.location.replace(CFG.DEPOIS);
 }
+
+/* ============================================================
+   IR AO GOOGLE
+
+   A pagina so manda a pessoa ao Google e recebe-a de volta com
+   a sessao feita — a troca de segredos acontece entre o
+   Supabase e a Google, e nunca passa por aqui.
+
+   Tem de viver DENTRO deste involucro: e aqui que moram o
+   AUTH, o CFG e o recado. Posto la fora, o clique rebentava
+   com "recado is not a function" e a pessoa ficava a olhar
+   para um botao que nao fazia nada.
+   ============================================================ */
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-google]');
+  if (!b) return;
+
+  b.disabled = true;
+  b.textContent = 'A abrir o Google…';
+  recado('');
+
+  window.location.href = AUTH + '/authorize' +
+    '?provider=google' +
+    '&redirect_to=' + encodeURIComponent(CFG.ESTA);
+});
 
 })();
 
@@ -949,6 +1039,7 @@ document.addEventListener('click', function (e) {
 });
 
 ['e-email', 'c-email', 'r-email'].forEach(vigiarEmail);
+
 
 /* ============================================================
    FORCA DA PASSWORD
