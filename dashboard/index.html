@@ -336,6 +336,22 @@ main{padding:16px 16px calc(104px + var(--baixo));flex:1}
 .fila .linha.falhou .estado{color:var(--vermelho)}
 .fila .linha .fecho{margin-top:6px;height:8px}
 .fila .linha .accao-linha{margin-top:8px}
+.aviso-chaves{
+  background:var(--lima-suave);border:1px solid var(--lima);border-radius:12px;
+  padding:14px 16px;margin-bottom:16px;font-size:14.5px;line-height:1.55;max-width:72ch;
+}
+.aviso-chaves b{color:var(--verde)}
+/* A linha de uma chave leva mais do que uma linha de ficheiro:
+   nome, selo, prefixo, quando foi usada e quantos pedidos. Ao
+   telemovel nao cabe tudo ao lado do botao, por isso deixa-se
+   quebrar em vez de cortar com reticencias. */
+.lista .chave-linha{align-items:flex-start;flex-wrap:wrap;row-gap:10px}
+.lista .chave-linha .nome{white-space:normal}
+.lista .chave-linha .meta{white-space:normal;line-height:1.5}
+.lista .chave-linha .btn{flex:none;order:9}
+@media (max-width:560px){
+  .lista .chave-linha .btn{order:9;width:100%;justify-content:center}
+}
 .fila .mini{
   background:var(--branco);border:1px solid var(--linha);color:var(--tinta);
   font:inherit;font-size:12.5px;font-weight:500;padding:6px 11px;border-radius:8px;
@@ -812,7 +828,9 @@ var VISTAS = [
   { id: 'recebidos',   nome: 'Recebidos',
     icone: '<path ' + TRACO + ' d="M22 12h-6l-2 3h-4l-2-3H2M5.5 5h13l3.5 7v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/>' },
   { id: 'lixeira',     nome: 'Lixeira',
-    icone: '<path ' + TRACO + ' d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>' }
+    icone: '<path ' + TRACO + ' d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>' },
+  { id: 'chaves',      nome: 'Chaves de API',
+    icone: '<path ' + TRACO + ' d="M21 2l-2 2m-7.6 7.6a5 5 0 1 1-7.1 7.1 5 5 0 0 1 7.1-7.1zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3"/>' }
 ];
 
 function desenharMenu() {
@@ -927,6 +945,11 @@ async function carregar() {
       var m = await api('/media', { genero: E.genero || 'audio' });
       E.ficheiros = m.ficheiros; E.pastas = [];
 
+    } else if (E.vista === 'chaves') {
+      var ch = await api('/keys', {});
+      E.chaves = ch.chaves || [];
+      E.ficheiros = []; E.pastas = [];
+
     } else if (E.vista === 'recebidos') {
       var i = await api('/inbox', {});
       E.envios = i.envios; E.ficheiros = []; E.pastas = [];
@@ -955,6 +978,7 @@ function desenhar() {
   desenharAccoes();
 
   if (E.vista === 'recebidos') return desenharRecebidos();
+  if (E.vista === 'chaves') return desenharChaves();
 
   var area = $('area');
   var tudo = E.pastas.concat(E.ficheiros);
@@ -1023,6 +1047,104 @@ function desenharFicheiro(f) {
     '<div class="corpo"><div class="nome">' + esc(f.nome) + '</div>' +
     '<div class="meta">' + emLinha + esc(f.tamanho) + ' · ' + quando(f.criado) +
     '</div></div></article>';
+}
+
+/* ============================================================
+   CHAVES DE API
+
+   A chave e mostrada uma unica vez, e isso tem de ficar claro
+   ANTES de a pessoa fechar a janela — depois de fechada nao ha
+   volta a dar, porque so guardamos o resumo criptografico.
+   ============================================================ */
+
+/* A unica vez que a chave inteira aparece. Fechar esta janela
+   e perde-la: so guardamos o resumo criptografico, por isso nem
+   nos a podemos mostrar outra vez. Daí o aviso vir ANTES e o
+   botao de fechar dizer o que faz. */
+function mostrarChaveNova(chave, nome) {
+  abrirJanela(
+    '<div class="cabeca"><h2>A sua chave</h2>' +
+      '<p>Guarde-a agora. Esta é a única vez que a mostramos.</p></div>' +
+    '<div class="corpo">' +
+      '<div class="ligacao-feita">' +
+        '<div class="url" id="chave-nova-valor">' + esc(chave) + '</div>' +
+        '<button class="btn pequeno" data-copiar-chave>Copiar</button>' +
+      '</div>' +
+      '<div class="dica">Guardamos apenas o resumo criptográfico desta chave. ' +
+        'Se a perder, não há como a recuperar — terá de revogar e criar outra. ' +
+        'Nunca a ponha em código que corra no browser.</div>' +
+    '</div>' +
+    '<div class="pes">' +
+      '<button class="btn forte" data-accao="fechar-janela">Já a guardei</button>' +
+    '</div>');
+  avisar('Chave « ' + nome + ' » criada.', 'bom');
+}
+
+async function revogarChave(id) {
+  var c = (E.chaves || []).filter(function (x) { return x.id === id; })[0];
+  if (!c) return;
+
+  if (!await confirmar({
+    titulo: 'Revogar « ' + c.nome + ' »?',
+    texto: 'Tudo o que estiver a usar esta chave deixa de funcionar dentro de um ' +
+           'minuto. As outras chaves continuam a trabalhar. Não tem volta: para ' +
+           'voltar a ter acesso, cria-se uma nova.',
+    sim: 'Revogar', perigo: true })) return;
+
+  try {
+    await api('/key-revoke', { id: id });
+    avisar('Chave revogada.', 'bom');
+    await carregar();
+  } catch (e) { avisar(e.message, 'mau'); }
+}
+
+function desenharChaves() {
+  var lista = E.chaves || [];
+
+  $('area').innerHTML =
+    '<div class="aviso-chaves">' +
+      '<b>A chave vive no seu servidor.</b> Uma chave dentro de JavaScript do ' +
+      'browser, numa app de telemóvel ou num repositório público é uma chave ' +
+      'pública: quem a ler escreve na sua conta, com o seu espaço. ' +
+      '<a href="/docs" target="_blank" rel="noopener">Ver a documentação</a>' +
+    '</div>' +
+    '<div class="accoes" style="margin-bottom:16px">' +
+      '<button class="btn forte" data-accao="chave-nova">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+        'stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Criar uma chave</button>' +
+    '</div>' +
+    (lista.length
+      ? '<div class="lista">' + lista.map(desenharUmaChave).join('') + '</div>'
+      : '<div class="vazio"><h3>Ainda não tem chaves</h3>' +
+        '<p>Uma chave deixa o seu código guardar e ler ficheiros nesta conta, ' +
+        'com o espaço e os limites do seu plano.</p></div>');
+}
+
+function desenharUmaChave(c) {
+  var usada = c.usadaEm
+    ? ('usada ' + quando(c.usadaEm))
+    : 'ainda não foi usada';
+
+  return '<article class="item chave-linha">' +
+    '<div class="capa">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ' +
+      'stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M21 2l-2 2m-7.6 7.6a5 5 0 1 1-7.1 7.1 5 5 0 0 1 7.1-7.1zm0 0L15.5 7.5' +
+      'm0 0l3 3L22 7l-3-3"/></svg></div>' +
+    '<div class="corpo">' +
+      '<div class="nome">' + esc(c.nome) +
+        (c.soLeitura ? '<span class="marca-linha" style="margin-left:7px">só leitura</span>' : '') +
+      '</div>' +
+      '<div class="meta">' + esc(c.prefixo) + '…  ·  ' + esc(usada) +
+        '  ·  ' + numeroCurto(c.pedidos) + ' pedidos</div>' +
+    '</div>' +
+    '<button class="btn pequeno perigo" data-revogar="' + esc(c.id) + '">Revogar</button>' +
+    '</article>';
+}
+
+function numeroCurto(n) {
+  n = Number(n) || 0;
+  return n >= 1000 ? (Math.round(n / 100) / 10) + 'k' : String(n);
 }
 
 function desenharRecebidos() {
@@ -1808,6 +1930,27 @@ var ACCOES = {
     desenharFila();
   },
 
+  'chave-nova': async function () {
+    var nome = await perguntar({
+      titulo: 'Criar uma chave',
+      texto: 'Dê-lhe um nome que lhe diga, daqui a seis meses, para que servia.',
+      etiqueta: 'Nome', exemplo: 'Site da empresa', botao: 'Criar' });
+    if (!nome) return;
+
+    var so = await confirmar({
+      titulo: 'Esta chave pode escrever?',
+      texto: 'Uma chave só de leitura pode listar e descarregar, mas não envia, ' +
+             'não apaga e não partilha. Se o que a vai usar só precisa de ler, ' +
+             'escolha só leitura — se escapar, não estraga nada.',
+      sim: 'Pode escrever', nao: 'Só leitura' });
+
+    try {
+      var r = await api('/key-new', { nome: nome, soLeitura: !so });
+      mostrarChaveNova(r.chave, nome);
+      await carregar();
+    } catch (e) { avisar(e.message, 'mau'); }
+  },
+
   'repetir-falhados': function () {
     E.fila.forEach(function (u) {
       if (u.estado === 'falhou' || u.estado === 'cancelado') {
@@ -2006,6 +2149,17 @@ document.addEventListener('click', function (ev) {
     });
   }
 
+  if ((alvo = ev.target.closest('[data-revogar]'))) {
+    revogarChave(alvo.getAttribute('data-revogar'));
+    return;
+  }
+  if ((alvo = ev.target.closest('[data-copiar-chave]'))) {
+    var campo = $('chave-nova-valor');
+    navigator.clipboard.writeText(campo.textContent).then(function () {
+      alvo.textContent = 'Copiada';
+    }).catch(function () { alvo.textContent = 'Copie à mão'; });
+    return;
+  }
   if ((alvo = ev.target.closest('[data-repetir]'))) {
     var ur = E.fila.filter(function (x) { return x.id === alvo.getAttribute('data-repetir'); })[0];
     if (ur) {
