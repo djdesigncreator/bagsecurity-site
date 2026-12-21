@@ -335,6 +335,15 @@ main{padding:16px 16px calc(104px + var(--baixo));flex:1}
   font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
 .fila .linha.falhou .estado{color:var(--vermelho)}
 .fila .linha .fecho{margin-top:6px;height:8px}
+.fila .linha .accao-linha{margin-top:8px}
+.fila .mini{
+  background:var(--branco);border:1px solid var(--linha);color:var(--tinta);
+  font:inherit;font-size:12.5px;font-weight:500;padding:6px 11px;border-radius:8px;
+  cursor:pointer;min-height:34px;
+}
+.fila .mini:hover{background:var(--lima-suave);border-color:var(--lima)}
+.fila .mini.forte{background:var(--verde);border-color:var(--verde);color:#fff;width:100%}
+.fila .mini.forte:hover{background:var(--floresta)}
 .fila .linha .fecho .puxa{height:6px}
 
 /* ------------------------------------------------------------
@@ -1113,8 +1122,24 @@ function porEnviar(ficheiro) {
   return {
     id: 'u' + Date.now() + Math.random().toString(36).slice(2, 7),
     nome: ficheiro.name, bytes: ficheiro.size, ficheiro: ficheiro,
-    pasta: E.pasta, feito: 0, estado: 'à espera', erro: ''
+    pasta: E.pasta, feito: 0, estado: 'à espera', erro: '',
+    /* Guardados para poder repetir e para poder cancelar. O
+       objecto do ficheiro fica em memoria, por isso repetir nao
+       obriga a pessoa a ir procura-lo outra vez. */
+    xhr: null, inicio: 0, velocidade: 0, cancelado: false
   };
+}
+
+/* "1,2 MB/s · faltam 3 min" vale mais do que uma percentagem a
+   subir devagar sem explicacao. Numa ligacao fraca e a
+   diferenca entre esperar e desistir. */
+function ritmo(u) {
+  if (!u.velocidade || u.feito >= u.bytes) return '';
+  var faltam = (u.bytes - u.feito) / u.velocidade;
+  var tempo = faltam < 60
+    ? Math.max(1, Math.round(faltam)) + ' s'
+    : Math.round(faltam / 60) + ' min';
+  return bytes(u.velocidade) + '/s · faltam ' + tempo;
 }
 
 function desenharFila() {
@@ -1125,17 +1150,50 @@ function desenharFila() {
   var porFazer = E.fila.filter(function (x) {
     return x.estado !== 'pronto' && x.estado !== 'falhou';
   }).length;
-  $('fila-titulo').textContent = porFazer ? ('A enviar ' + porFazer) : 'Envios terminados';
+  var parados = E.fila.filter(function (x) {
+    return x.estado === 'falhou' || x.estado === 'cancelado';
+  }).length;
+
+  /* "Envios terminados" com dois a falhar era mentira por
+     omissao: terminaram, mas nao chegaram la. */
+  $('fila-titulo').textContent =
+    porFazer ? ('A enviar ' + porFazer)
+    : parados ? (parados + (parados > 1 ? ' não foram' : ' não foi'))
+    : 'Envios terminados';
+
+  var falhados = E.fila.filter(function (x) {
+    return x.estado === 'falhou' || x.estado === 'cancelado';
+  }).length;
 
   $('fila-corpo').innerHTML = E.fila.map(function (u) {
     var p = u.bytes ? Math.round(u.feito / u.bytes * 100) : 0;
+    var aCorrer = u.estado !== 'pronto' && u.estado !== 'falhou' && u.estado !== 'cancelado';
+    var parado  = u.estado === 'falhou' || u.estado === 'cancelado';
+
+    /* Repetir e cancelar vivem na propria linha: e ali que a
+       pessoa esta a olhar quando percebe que correu mal. */
+    var botao = '';
+    if (parado) {
+      botao = '<button class="mini" data-repetir="' + esc(u.id) + '">Tentar outra vez</button>';
+    } else if (aCorrer && u.xhr) {
+      botao = '<button class="mini" data-cancelar="' + esc(u.id) + '">Cancelar</button>';
+    }
+
+    var direita = u.estado === 'pronto' ? bytes(u.bytes)
+                : (aCorrer ? (ritmo(u) || (p + '%')) : '');
+
     return '<div class="linha ' + (u.estado === 'falhou' ? 'falhou' : '') + '">' +
       '<div class="nome">' + esc(u.nome) + '</div>' +
       (u.estado === 'pronto' ? '' : fecho(p)) +
       '<div class="estado"><span>' + esc(u.erro || u.estado) + '</span>' +
-      '<span class="mono">' + (u.estado === 'pronto' ? bytes(u.bytes) : p + '%') + '</span></div>' +
+      '<span class="mono">' + esc(direita) + '</span></div>' +
+      (botao ? '<div class="accao-linha">' + botao + '</div>' : '') +
       '</div>';
-  }).join('');
+  }).join('') +
+  (falhados > 1
+    ? '<div class="linha"><button class="mini forte" data-accao="repetir-falhados">' +
+        'Tentar outra vez os ' + falhados + ' que falharam</button></div>'
+    : '');
 }
 
 /* A fila sobrevive a um refresh: se a pessoa fechar a página a
@@ -1163,20 +1221,59 @@ function avisarInterrompidos() {
 }
 
 async function enviarTodos(lista) {
+  /* Contas antes de comecar.
+
+     Sem isto, quem escolhesse dez ficheiros via os seis
+     primeiros subirem e o setimo ser recusado por falta de
+     espaco — depois de ja ter gasto os dados do telemovel nos
+     seis. Vale mais dizer ja, enquanto ainda da para escolher
+     menos ficheiros ou comprar espaco. */
+  if (E.conta && E.conta.espaco) {
+    var soma = 0;
+    for (var k = 0; k < lista.length; k++) soma += lista[k].size || 0;
+
+    var porSubir = E.fila.reduce(function (acc, u) {
+      return acc + (u.estado === 'pronto' ? 0 : (u.bytes - u.feito));
+    }, 0);
+
+    if (soma + porSubir > E.conta.espaco.livre) {
+      var falta = soma + porSubir - E.conta.espaco.livre;
+      var seguir = await confirmar({
+        titulo: 'Não vai caber tudo',
+        texto: 'Estes ficheiros somam ' + bytes(soma) + ' e só há ' +
+               bytes(E.conta.espaco.livre) + ' livres — faltam ' + bytes(falta) + '. ' +
+               'Pode enviar na mesma: os que couberem entram, e os outros param com aviso.',
+        sim: 'Enviar o que couber', nao: 'Deixar estar' });
+      if (!seguir) return;
+    }
+  }
+
   for (var i = 0; i < lista.length; i++) E.fila.push(porEnviar(lista[i]));
   desenharFila();
-  if (E.aEnviar) return;
+  tratarDaFila();
+}
 
+/* Percorre a fila. Pode ser chamada outra vez enquanto corre —
+   a trava E.aEnviar impede duas voltas ao mesmo tempo — e e
+   isso que faz o "tentar outra vez" funcionar: poe o estado de
+   volta em "a espera" e chama isto. */
+async function tratarDaFila() {
+  if (E.aEnviar) return;
   E.aEnviar = true;
+
   for (var j = 0; j < E.fila.length; j++) {
     var u = E.fila[j];
     if (u.estado !== 'à espera') continue;
+    u.cancelado = false;
+    u.erro = '';
     try {
       await enviarUm(u);
       u.estado = 'pronto'; u.feito = u.bytes;
     } catch (e) {
-      u.estado = 'falhou'; u.erro = e.message;
+      if (e && e.cancelado) { u.estado = 'cancelado'; u.erro = ''; u.feito = 0; }
+      else { u.estado = 'falhou'; u.erro = e.message; }
     }
+    u.xhr = null;
     desenharFila(); guardarFila();
   }
   E.aEnviar = false;
@@ -1187,7 +1284,7 @@ async function enviarTodos(lista) {
   var bons = E.fila.filter(function (x) { return x.estado === 'pronto'; }).length;
   var maus = E.fila.filter(function (x) { return x.estado === 'falhou'; }).length;
   if (bons && !maus) avisar(bons + ' ficheiro' + (bons > 1 ? 's enviados' : ' enviado'), 'bom');
-  else if (maus) avisar(maus + ' não ' + (maus > 1 ? 'foram' : 'foi') + '. Veja a lista.', 'mau');
+  else if (maus) avisar(maus + ' não ' + (maus > 1 ? 'foram' : 'foi') + '. Pode tentar outra vez.', 'mau');
 }
 
 async function enviarUm(u) {
@@ -1220,12 +1317,18 @@ function enviarBytes(u, para, caminho) {
   return new Promise(function (resolve, reject) {
     var s = sessao();
     var x = new XMLHttpRequest();
+    u.xhr = x;
+    u.inicio = Date.now();
     x.open('POST', para + '?caminho=' + encodeURIComponent(caminho) +
       '&mime=' + encodeURIComponent(u.ficheiro.type || 'application/octet-stream'));
     x.setRequestHeader('Authorization', 'Bearer ' + s.access_token);
 
     x.upload.onprogress = function (e) {
-      if (e.lengthComputable) { u.feito = e.loaded; desenharFila(); }
+      if (!e.lengthComputable) return;
+      u.feito = e.loaded;
+      var decorrido = (Date.now() - u.inicio) / 1000;
+      if (decorrido > 0.5) u.velocidade = e.loaded / decorrido;
+      desenharFila();
     };
     x.onload = function () {
       if (x.status >= 200 && x.status < 300) {
@@ -1243,6 +1346,11 @@ function enviarBytes(u, para, caminho) {
     };
     x.onerror = function () { reject(new Error('a ligação caiu')); };
     x.ontimeout = function () { reject(new Error('demorou de mais')); };
+    x.onabort = function () {
+      var e = new Error('cancelado');
+      e.cancelado = true;
+      reject(e);
+    };
     x.send(u.ficheiro);
   });
 }
@@ -1685,7 +1793,30 @@ function tocar(f) {
 var ACCOES = {
   'escolher-ficheiros': function () { $('escolhedor').click(); },
   'fechar-janela': fecharJanela,
-  'fechar-fila': function () { E.fila = []; desenharFila(); },
+  /* Fechar a lista nao pode abandonar um envio a meio: o
+     ficheiro ficaria metade la e metade ca, sem ninguem a dar
+     por isso. Com envios a decorrer, so limpa os terminados. */
+  'fechar-fila': function () {
+    if (E.aEnviar) {
+      E.fila = E.fila.filter(function (u) {
+        return u.estado !== 'pronto' && u.estado !== 'falhou' && u.estado !== 'cancelado';
+      });
+      avisar('Ainda há envios a decorrer — ficam na lista.');
+    } else {
+      E.fila = [];
+    }
+    desenharFila();
+  },
+
+  'repetir-falhados': function () {
+    E.fila.forEach(function (u) {
+      if (u.estado === 'falhou' || u.estado === 'cancelado') {
+        u.estado = 'à espera'; u.feito = 0; u.erro = ''; u.velocidade = 0;
+      }
+    });
+    desenharFila();
+    tratarDaFila();
+  },
   'fechar-leitor': function () { $('leitor').classList.remove('mostra'); $('leitor').innerHTML = ''; },
   'limpar-escolha': function () { E.escolhidos = {}; desenhar(); },
   'planos': janelaPlanos,
@@ -1875,6 +2006,21 @@ document.addEventListener('click', function (ev) {
     });
   }
 
+  if ((alvo = ev.target.closest('[data-repetir]'))) {
+    var ur = E.fila.filter(function (x) { return x.id === alvo.getAttribute('data-repetir'); })[0];
+    if (ur) {
+      ur.estado = 'à espera'; ur.feito = 0; ur.erro = ''; ur.velocidade = 0;
+      desenharFila();
+      tratarDaFila();
+    }
+    return;
+  }
+  if ((alvo = ev.target.closest('[data-cancelar]'))) {
+    var uc = E.fila.filter(function (x) { return x.id === alvo.getAttribute('data-cancelar'); })[0];
+    if (uc && uc.xhr) { uc.cancelado = true; uc.xhr.abort(); }
+    return;
+  }
+
   /* Escolher não é o mesmo que abrir. */
   if ((alvo = ev.target.closest('[data-escolher]'))) {
     ev.stopPropagation();
@@ -2006,6 +2152,23 @@ var contaArrastos = 0;
 })();
 
 window.addEventListener('resize', function () { if (E.ficheiros) desenhar(); });
+
+/* A ligação volta.
+
+   Deliberadamente NÃO recomeça sozinho. Reenviar um vídeo de
+   180 MB sem perguntar pode custar dinheiro a quem está com
+   dados do telemóvel — e a rede em Moçambique vai e vem várias
+   vezes ao dia. Avisa, e a pessoa decide. O botão já está na
+   lista, à espera. */
+window.addEventListener('online', function () {
+  var parados = E.fila.filter(function (u) {
+    return u.estado === 'falhou' || u.estado === 'cancelado';
+  }).length;
+  if (parados) {
+    avisar('A ligação voltou — pode tentar outra vez ' +
+           (parados > 1 ? ('os ' + parados + ' que faltam') : 'o que faltou') + '.');
+  }
+});
 
 /* Sair a meio de um envio perde-o: vale a pena perguntar. */
 window.addEventListener('beforeunload', function (e) {
