@@ -438,6 +438,18 @@ main{padding:16px 16px calc(104px + var(--baixo));flex:1}
   .faixa-botoes .btn{flex:1}
 }
 
+/* A moldura do pagamento. 400 de largura, como pedido, e
+   altura folgada para o botão de pagar caber sem rolagem. Em
+   ecrãs baixos o limite em vh entra e a moldura encolhe — mais
+   vale rolar lá dentro do que a janela passar do ecrã. */
+.moldura-pagar{padding:16px 16px 4px;display:flex;flex-direction:column;align-items:center}
+.moldura-pagar iframe{
+  width:400px;max-width:100%;height:600px;max-height:68vh;
+  border:1px solid var(--linha);border-radius:14px;background:var(--branco);display:block;
+}
+.moldura-pagar .recurso{margin:10px 0 6px;text-align:center}
+.moldura-pagar .recurso a{color:var(--verde);font-weight:600}
+
 /* Só aparecem onde não há botão redondo. */
 .so-grande{display:none}
 @media (min-width:861px){.so-grande{display:inline-flex}}
@@ -2034,11 +2046,7 @@ function janelaPagar(planoId, nome, preco) {
     this.disabled = true;
     try {
       var r = await api('/pay', { tipo: 'plano', item: planoId, numero: n });
-      $('pg-estado').innerHTML = '<div class="ligacao-feita">' +
-        '<b>Confirme no telemóvel</b><div class="dica">Abrimos a página de pagamento. ' +
-        'Só fica pago quando o aviso chegar.</div></div>';
-      window.open(r.checkout, '_blank', 'noopener');
-      esperarPagamento(r.referencia);
+      mostrarCheckout(nome, preco, r.checkout, r.referencia);
     } catch (e) { avisar(e.message, 'mau'); this.disabled = false; }
   };
 
@@ -2046,9 +2054,47 @@ function janelaPagar(planoId, nome, preco) {
     this.disabled = true;
     try {
       var r = await api('/pay-card', { tipo: 'plano', item: planoId });
-      window.location.href = r.link;
+      mostrarCheckout(nome, preco, r.link, r.referencia);
     } catch (e) { avisar(e.message, 'mau'); this.disabled = false; }
   };
+}
+
+/* O pagamento acontece aqui dentro, numa moldura, e não noutra
+   página. Mandar a pessoa para fora a meio de uma compra é
+   onde se perdem compras: o separador novo é bloqueado, ou
+   abre atrás, ou a pessoa fecha-o e já não sabe voltar.
+
+   A moldura mostra a página do gateway, que é de outro
+   domínio. Isso quer dizer que não lhe conseguimos tocar: não
+   dá para esconder nada lá dentro nem medir a altura dela. Por
+   isso a altura é generosa de propósito, para o botão de pagar
+   caber sem a pessoa ter de rolar.
+
+   A ligação por baixo não é enfeite: as páginas de 3-D Secure
+   dos bancos recusam quase sempre ser enquadradas, e se isto
+   aparecer em branco é por ali que a compra se salva. */
+function mostrarCheckout(nome, preco, link, referencia) {
+  if (!link) {
+    return avisar('O gateway não devolveu a página de pagamento.', 'mau');
+  }
+
+  abrirJanela(
+    '<div class="cabeca"><h2>Pagar ' + esc(nome) + '</h2>' +
+      '<p class="mono">' + preco + ' MZN</p></div>' +
+    '<div class="moldura-pagar">' +
+      '<iframe id="pg-moldura" src="' + esc(link) + '" title="Pagamento" ' +
+        'allow="payment" referrerpolicy="no-referrer-when-downgrade"></iframe>' +
+      '<p class="dica recurso">Não aparece nada? ' +
+        '<a href="' + esc(link) + '" target="_blank" rel="noopener">Abrir numa janela</a>.' +
+      '</p>' +
+      '<p class="dica" id="pg-estado">Assim que o pagamento passar, isto fecha-se ' +
+        'sozinho e o plano fica activo.</p>' +
+    '</div>' +
+    '<div class="pes"><button class="btn" data-accao="fechar-janela">Fechar</button></div>');
+
+  /* Quem confirma é o nosso servidor, nunca a moldura: a
+     página lá dentro é de outro domínio e não nos fala. */
+  esperarPagamento(referencia);
 }
 
 /* Perguntar ao nosso servidor, não ao gateway. De 3 em 3
