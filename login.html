@@ -186,6 +186,37 @@ h1,h2,h3,.marca{font-family:Outfit,'Public Sans',sans-serif;letter-spacing:-.02e
   }
   .forma-painel{padding:34px 26px calc(34px + env(safe-area-inset-bottom,0px))}
 }
+
+/* ============================================================
+   AJUDAS DOS CAMPOS
+
+   Nada disto e enfeite. Cada uma existe por causa de uma
+   maneira concreta de a pessoa ficar de fora da propria conta.
+   ============================================================ */
+.ajuda{
+  font-size:12.5px;line-height:1.45;margin-top:6px;display:none;
+  align-items:flex-start;gap:6px;
+}
+.ajuda.aparece{display:flex}
+.ajuda.duvida{color:var(--ambar,#D08700)}
+.ajuda.mau{color:var(--vermelho,#C0392B)}
+.ajuda.bom{color:var(--verde,#14582A)}
+.ajuda button{
+  background:none;border:none;padding:0;margin:0;font:inherit;font-weight:700;
+  color:inherit;text-decoration:underline;cursor:pointer;
+}
+
+/* forca da password: quatro tracos, nao uma palavra */
+.forca{display:flex;gap:4px;margin-top:8px}
+.forca i{
+  flex:1;height:4px;border-radius:2px;background:var(--linha,#E2EBDC);
+  transition:background .2s;
+}
+.forca.n1 i:nth-child(1){background:#C0392B}
+.forca.n2 i:nth-child(-n+2){background:#D08700}
+.forca.n3 i:nth-child(-n+3){background:#7AC423}
+.forca.n4 i{background:#14582A}
+@media (prefers-reduced-motion:reduce){.forca i{transition:none}}
 </style>
 </head>
 <body>
@@ -261,6 +292,7 @@ h1,h2,h3,.marca{font-family:Outfit,'Public Sans',sans-serif;letter-spacing:-.02e
           <div class="campo">
             <label for="e-email">Email</label>
             <input type="email" id="e-email" autocomplete="email" placeholder="voce@exemplo.co.mz" required>
+            <div class="ajuda" id="aj-e-email"></div>
           </div>
           <div class="campo olho">
             <label for="e-pass">Password</label>
@@ -270,6 +302,8 @@ h1,h2,h3,.marca{font-family:Outfit,'Public Sans',sans-serif;letter-spacing:-.02e
                 <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>
               </svg>
             </button>
+          
+            <div class="ajuda" id="aj-e-pass"></div>
           </div>
           <button type="submit" class="botao" id="b-entrar">Entrar</button>
         </form>
@@ -291,6 +325,7 @@ h1,h2,h3,.marca{font-family:Outfit,'Public Sans',sans-serif;letter-spacing:-.02e
           <div class="campo">
             <label for="c-email">Email</label>
             <input type="email" id="c-email" autocomplete="email" placeholder="voce@exemplo.co.mz" required>
+            <div class="ajuda" id="aj-c-email"></div>
           </div>
           <div class="campo olho">
             <label for="c-pass">Password</label>
@@ -300,6 +335,9 @@ h1,h2,h3,.marca{font-family:Outfit,'Public Sans',sans-serif;letter-spacing:-.02e
                 <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>
               </svg>
             </button>
+          
+            <div class="forca" id="fc-c-pass"><i></i><i></i><i></i><i></i></div>
+            <div class="ajuda" id="aj-c-pass"></div>
           </div>
           <button type="submit" class="botao" id="b-criar">Criar conta</button>
         </form>
@@ -314,6 +352,7 @@ h1,h2,h3,.marca{font-family:Outfit,'Public Sans',sans-serif;letter-spacing:-.02e
           <div class="campo">
             <label for="r-email">Email</label>
             <input type="email" id="r-email" autocomplete="email" placeholder="voce@exemplo.co.mz" required>
+            <div class="ajuda" id="aj-r-email"></div>
           </div>
           <button type="submit" class="botao" id="b-recuperar">Enviar a ligação</button>
         </form>
@@ -333,6 +372,9 @@ h1,h2,h3,.marca{font-family:Outfit,'Public Sans',sans-serif;letter-spacing:-.02e
                 <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>
               </svg>
             </button>
+          
+            <div class="forca" id="fc-n-pass"><i></i><i></i><i></i><i></i></div>
+            <div class="ajuda" id="aj-n-pass"></div>
           </div>
           <button type="submit" class="botao" id="b-nova">Guardar e entrar</button>
         </form>
@@ -764,6 +806,194 @@ if (!tokenRecuperar && jaEntrou() && !window.location.hash) {
 }
 
 })();
+
+/* ============================================================
+   O CAMPO DO EMAIL QUE APANHA ERROS DE ESCRITA
+
+   Isto existe por uma razao concreta: a primeira conta a serio
+   deste sistema foi criada com "gmial.com" em vez de
+   "gmail.com". O email de confirmacao foi enviado para um
+   dominio que nao existe, nunca chegou, e passamos um dia a
+   procurar a avaria no SMTP, no Supabase e na Brevo.
+
+   Nenhum desses sitios podia ter dito o que se passava. O
+   unico momento em que o erro era visivel foi quando a pessoa
+   o escreveu. E aqui.
+   ============================================================ */
+
+var DOMINIOS = [
+  'gmail.com','hotmail.com','outlook.com','yahoo.com','icloud.com','live.com',
+  'outlook.pt','hotmail.co.uk','yahoo.co.uk','protonmail.com','proton.me',
+  'tvcabo.co.mz','teledata.mz','tdm.co.mz','uem.mz','gmail.co.mz'
+];
+
+/* Distancia de edicao que conta a TROCA DE DUAS LETRAS como um
+   erro so, e nao como dois.
+
+   Isto nao e um detalhe: "gmial" e "gmail" diferem por uma
+   troca, e a distancia classica da-lhes dois erros. Com o
+   limite em um — que e o que evita incomodar quem tem dominio
+   proprio — o erro que nos custou um dia passava ao lado.
+   Trocar duas letras e o engano mais comum a escrever depressa,
+   e tem de contar como um. */
+function distancia(a, b, tecto) {
+  if (Math.abs(a.length - b.length) > tecto) return tecto + 1;
+
+  var m = a.length, n = b.length, i, j;
+  var d = [];
+  for (i = 0; i <= m; i++) { d[i] = [i]; }
+  for (j = 0; j <= n; j++) { d[0][j] = j; }
+
+  for (i = 1; i <= m; i++) {
+    var melhor = Infinity;
+    for (j = 1; j <= n; j++) {
+      var custo = a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + custo);
+
+      /* a troca: as duas letras estao ao contrario */
+      if (i > 1 && j > 1 &&
+          a.charAt(i - 1) === b.charAt(j - 2) &&
+          a.charAt(i - 2) === b.charAt(j - 1)) {
+        d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+      }
+      if (d[i][j] < melhor) melhor = d[i][j];
+    }
+    if (melhor > tecto) return tecto + 1;
+  }
+  return d[m][n];
+}
+
+function dominioProvavel(email) {
+  var partes = String(email || '').toLowerCase().split('@');
+  if (partes.length !== 2 || !partes[1]) return null;
+  var dom = partes[1];
+  if (DOMINIOS.indexOf(dom) > -1) return null;      /* ja esta certo */
+
+  var melhor = null, menor = 3;
+  for (var i = 0; i < DOMINIOS.length; i++) {
+    var d = distancia(dom, DOMINIOS[i], 2);
+    if (d < menor) { menor = d; melhor = DOMINIOS[i]; }
+  }
+  /* Um erro so num dominio curto quase sempre e engano. Dois ja
+     pode ser um dominio proprio parecido — nao insistimos. */
+  if (melhor && menor === 1) return partes[0] + '@' + melhor;
+  return null;
+}
+
+function ajuda(id) { return document.getElementById('aj-' + id); }
+
+function dizerAjuda(id, texto, classe) {
+  var caixa = ajuda(id);
+  if (!caixa) return;
+  caixa.className = 'ajuda ' + (classe || '');
+  caixa.innerHTML = texto || '';
+  if (texto) caixa.classList.add('aparece');
+}
+
+function vigiarEmail(id) {
+  var campo = document.getElementById(id);
+  if (!campo) return;
+
+  function ver() {
+    var v = campo.value.trim();
+    if (!v || v.indexOf('@') < 0) return dizerAjuda(id, '');
+
+    var sugestao = dominioProvavel(v);
+    if (sugestao) {
+      dizerAjuda(id,
+        'Quis dizer <button type="button" data-corrigir="' + id + '" ' +
+        'data-valor="' + sugestao + '">' + sugestao + '</button>?', 'duvida');
+      return;
+    }
+    /* Um dominio que nem sequer tem ponto nunca recebe nada. */
+    var dom = v.split('@')[1] || '';
+    if (dom && dom.indexOf('.') < 0) {
+      return dizerAjuda(id, 'Falta a terminação do endereço, como .com ou .co.mz.', 'mau');
+    }
+    dizerAjuda(id, '');
+  }
+
+  /* Ao sair do campo, que e quando a pessoa ja acabou de
+     escrever — avisar a cada tecla seria ruido. */
+  campo.addEventListener('blur', ver);
+  campo.addEventListener('change', ver);
+}
+
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-corrigir]');
+  if (!b) return;
+  var campo = document.getElementById(b.getAttribute('data-corrigir'));
+  campo.value = b.getAttribute('data-valor');
+  dizerAjuda(b.getAttribute('data-corrigir'), 'Corrigido.', 'bom');
+  campo.focus();
+});
+
+['e-email', 'c-email', 'r-email'].forEach(vigiarEmail);
+
+/* ============================================================
+   FORCA DA PASSWORD
+
+   Quatro tracos, nao uma palavra. "Fraca" faz a pessoa sentir-
+   se julgada e nao diz o que fazer; os tracos mostram o
+   caminho, e a linha por baixo diz o que falta andar.
+
+   Nao se bloqueia nada acima do minimo de oito. Quem quiser
+   uma password curta e com ela que fica — e dela a conta.
+   ============================================================ */
+function medirPassword(v) {
+  var pontos = 0;
+  if (v.length >= 8) pontos++;
+  if (v.length >= 12) pontos++;
+  if (/[a-z]/.test(v) && /[A-Z]/.test(v)) pontos++;
+  if (/\d/.test(v) && /[^A-Za-z0-9]/.test(v)) pontos++;
+  /* Tudo igual nao e password por mais comprida que seja. */
+  if (/^(.)\1+$/.test(v)) pontos = Math.min(pontos, 1);
+  return Math.min(4, pontos);
+}
+
+function vigiarPassword(id) {
+  var campo = document.getElementById(id);
+  var barra = document.getElementById('fc-' + id);
+  if (!campo) return;
+
+  campo.addEventListener('input', function () {
+    var v = campo.value;
+    if (barra) barra.className = 'forca' + (v ? ' n' + medirPassword(v) : '');
+
+    if (!v) return dizerAjuda(id, '');
+    if (v.length < 8) {
+      return dizerAjuda(id, 'Faltam ' + (8 - v.length) + ' caracteres para os oito mínimos.', 'mau');
+    }
+    var n = medirPassword(v);
+    if (n <= 2) return dizerAjuda(id, 'Junte maiúsculas, um número ou um símbolo.', 'duvida');
+    dizerAjuda(id, 'Boa password.', 'bom');
+  });
+}
+
+['c-pass', 'n-pass'].forEach(vigiarPassword);
+
+/* ============================================================
+   MAIUSCULAS PRESAS
+
+   Password errada com Caps Lock ligado e dos motivos mais
+   comuns para alguem jurar que sabe a password e nao conseguir
+   entrar. O browser nao avisa; nos avisamos.
+   ============================================================ */
+['e-pass', 'c-pass', 'n-pass'].forEach(function (id) {
+  var campo = document.getElementById(id);
+  if (!campo) return;
+  campo.addEventListener('keyup', function (ev) {
+    if (!ev.getModifierState) return;
+    var presas = ev.getModifierState('CapsLock');
+    var caixa = ajuda(id);
+    if (!caixa) return;
+    if (presas) {
+      dizerAjuda(id, 'O Caps Lock está ligado.', 'duvida');
+    } else if (caixa.textContent === 'O Caps Lock está ligado.') {
+      dizerAjuda(id, '');
+    }
+  });
+});
 </script>
 </body>
 </html>
