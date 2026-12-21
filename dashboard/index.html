@@ -1206,9 +1206,10 @@ async function enviarUm(u) {
   }
 
   u.estado = 'a enviar';
-  await enviarBytes(u, aut.enviarPara || (CFG.API + '/upload'), aut.caminho);
+  var subiu = await enviarBytes(u, aut.enviarPara || (CFG.API + '/upload'), aut.caminho);
   await api('/create', {
-    nome: u.nome, bytes: u.bytes, destino: 'storage', caminho: aut.caminho,
+    nome: u.nome, bytes: subiu.bytes, recibo: subiu.recibo,
+    destino: 'storage', caminho: aut.caminho,
     mime: u.ficheiro.type, pasta: u.pasta
   });
 }
@@ -1227,7 +1228,15 @@ function enviarBytes(u, para, caminho) {
       if (e.lengthComputable) { u.feito = e.loaded; desenharFila(); }
     };
     x.onload = function () {
-      if (x.status >= 200 && x.status < 300) return resolve();
+      if (x.status >= 200 && x.status < 300) {
+        /* O servidor devolve os bytes que CONTOU ao ve-los
+           passar, e um recibo assinado desse numero. E com
+           esses que o ficheiro e registado — nao com o que o
+           browser julga que mandou. */
+        var r = {};
+        try { r = JSON.parse(x.responseText); } catch (e) {}
+        return resolve({ bytes: r.bytes, recibo: r.recibo });
+      }
       var m = '';
       try { m = JSON.parse(x.responseText).erro; } catch (e) {}
       reject(new Error(m || ('o servidor recusou (' + x.status + ')')));
