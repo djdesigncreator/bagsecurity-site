@@ -16,6 +16,7 @@
 
 <style>
 :root{
+  --noite:#08240F;
   --verde:#14582A;
   --floresta:#1E6B33;
   --lima:#7AC423;
@@ -48,7 +49,8 @@ button{font:inherit}
    O FECHO — medidor de espaço e barra de envio
 
    O mesmo desenho nos dois sítios: dentes fechados é o que já
-   está lá, e o puxador marca onde vai.
+   está lá, e o puxador marca onde vai. É o único enfeite da
+   aplicação, e ganha o lugar por dizer uma coisa que interessa.
    ============================================================ */
 
 .fecho{position:relative;height:12px;border-radius:6px;overflow:hidden;background:#DCE8D6}
@@ -76,80 +78,86 @@ button{font:inherit}
 
 /* ============================================================
    ESTRUTURA
+
+   Telemóvel primeiro. O ecrã grande é que é a excepção, lá
+   em baixo, porque é quem menos gente usa.
    ============================================================ */
 
-.app{display:grid;grid-template-columns:var(--barra) 1fr;min-height:100%}
+.app{min-height:100%}
+.lado{display:none}
 
-/* ---------- barra lateral ---------- */
-.lado{
-  background:var(--verde);color:var(--lima-suave);
-  padding:calc(18px + var(--alto)) 16px calc(18px + var(--baixo));
-  display:flex;flex-direction:column;gap:20px;
-  position:sticky;top:0;height:100vh;overflow-y:auto;
-}
-.marca{display:flex;align-items:center;gap:9px;font-family:Outfit;font-weight:800;
-  font-size:19px;color:#fff;text-decoration:none}
+/* ------------------------------------------------------------
+   A BOLSA — cabeçalho do telemóvel
 
-.enviar-btn{
-  background:var(--lima);color:#0A2F16;border:none;border-radius:11px;
-  padding:13px;font-family:Outfit;font-weight:600;font-size:15.5px;
-  cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;
-}
-.enviar-btn:hover{background:var(--lima-escuro)}
-.enviar-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+   Aqui vive o que a barra lateral tinha e o telemóvel nunca
+   via: quanto espaço resta, que plano, e como comprar mais.
+   Começa pelo espaço LIVRE, não pelo usado: a pergunta que a
+   pessoa traz é "ainda cabe?", não "quanto gastei?".
+   ------------------------------------------------------------ */
 
-.menu{display:flex;flex-direction:column;gap:2px}
-.menu button{
-  background:none;border:none;color:#A8C3A8;text-align:left;cursor:pointer;
-  padding:10px 12px;border-radius:9px;display:flex;align-items:center;gap:11px;
-  font-size:14.5px;min-height:42px;
+.bolsa{
+  background:var(--noite);color:#fff;
+  padding:calc(14px + var(--alto)) 18px 20px;
+  border-radius:0 0 22px 22px;position:relative;overflow:hidden;
 }
-.menu button svg{width:19px;height:19px;flex:none}
-.menu button:hover{background:rgba(255,255,255,.07);color:#fff}
-.menu button.activo{background:rgba(122,196,35,.17);color:var(--lima);font-weight:600}
-.menu button .conta-selo{
-  margin-left:auto;background:var(--lima);color:#0A2F16;border-radius:9px;
-  font-size:11px;font-weight:700;padding:1px 7px;font-family:'JetBrains Mono',monospace;
+.bolsa .cume{display:flex;align-items:center;gap:9px;margin-bottom:22px}
+.bolsa .marca{display:flex;align-items:center;gap:8px;font-family:Outfit;font-weight:800;
+  font-size:17px;color:#fff;text-decoration:none;letter-spacing:-.02em}
+.bolsa .cume .fim{margin-left:auto;display:flex;gap:6px}
+.bolsa .redondo{
+  background:rgba(255,255,255,.1);border:none;color:#fff;width:38px;height:38px;
+  border-radius:50%;display:grid;place-items:center;cursor:pointer;flex:none;position:relative;
 }
+.bolsa .redondo:hover{background:rgba(255,255,255,.2)}
+.bolsa .redondo:focus-visible{outline:2px solid var(--lima);outline-offset:2px}
+.bolsa .redondo svg{width:18px;height:18px}
+.bolsa .redondo.tem::after{content:'';position:absolute;top:7px;right:8px;width:8px;height:8px;
+  border-radius:50%;background:var(--lima);box-shadow:0 0 0 2px var(--noite)}
 
-.espaco{margin-top:auto;background:rgba(0,0,0,.18);border-radius:12px;padding:14px}
-.espaco .numeros{display:flex;justify-content:space-between;font-size:12.5px;
-  color:#A8C3A8;margin-bottom:8px}
-.espaco .numeros b{color:#fff;font-family:'JetBrains Mono',monospace;font-weight:500}
-.espaco .fecho{background:rgba(0,0,0,.3)}
-.espaco .fecho .puxa{background:#fff;box-shadow:0 0 0 2px rgba(10,47,22,.6)}
-.espaco .plano{display:flex;align-items:center;gap:7px;margin-top:11px;font-size:12.5px;
-  color:#A8C3A8}
-.espaco .plano b{color:var(--lima);font-weight:600}
-.espaco button{
-  width:100%;margin-top:10px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);
-  color:#fff;border-radius:9px;padding:9px;font-size:13.5px;cursor:pointer;min-height:40px;
+.bolsa .livre{display:flex;align-items:baseline;gap:8px;margin-bottom:12px}
+.bolsa .livre b{
+  font-family:Outfit;font-weight:800;font-size:38px;line-height:1;letter-spacing:-.03em;
+  color:#fff;font-variant-numeric:tabular-nums;
 }
-.espaco button:hover{background:rgba(255,255,255,.17)}
+.bolsa .livre span{font-size:14px;color:#9FBF9F}
+
+.bolsa .fecho{height:14px;border-radius:7px;background:rgba(0,0,0,.35)}
+.bolsa .fecho .puxa{background:#fff;box-shadow:0 0 0 2px rgba(8,36,15,.8)}
+
+.bolsa .rodape{display:flex;align-items:center;gap:10px;margin-top:12px}
+.bolsa .rodape .dados{
+  font-family:'JetBrains Mono',monospace;font-size:12px;color:#9FBF9F;
+  font-variant-numeric:tabular-nums;min-width:0;
+}
+.bolsa .rodape .dados b{color:var(--lima);font-weight:500}
+.bolsa .rodape .dados .mau{color:#F0B9B2}
+.bolsa .mais-espaco{
+  margin-left:auto;flex:none;background:var(--lima);color:#08240F;border:none;
+  border-radius:20px;padding:8px 15px;font-family:Outfit;font-weight:600;font-size:13.5px;
+  cursor:pointer;min-height:38px;white-space:nowrap;
+}
+.bolsa .mais-espaco:hover{background:var(--lima-escuro)}
+.bolsa .mais-espaco:focus-visible{outline:2px solid #fff;outline-offset:2px}
 
 /* ---------- área principal ---------- */
 .principal{min-width:0;display:flex;flex-direction:column}
 
-.topo{
-  position:sticky;top:0;z-index:30;background:rgba(244,248,241,.93);
-  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
-  border-bottom:1px solid var(--linha);
-  padding:calc(12px + var(--alto)) 22px 12px;display:flex;align-items:center;gap:12px;
-}
-.procura{position:relative;flex:1;max-width:460px}
+.topo{padding:14px 16px 0;display:flex;align-items:center;gap:10px}
+.procura{position:relative;flex:1;min-width:0}
 .procura input{
-  width:100%;background:var(--branco);border:1px solid var(--linha);border-radius:10px;
-  padding:10px 13px 10px 39px;font:inherit;font-size:15px;color:var(--tinta);min-height:44px;
+  width:100%;background:var(--branco);border:1px solid var(--linha);border-radius:12px;
+  padding:11px 13px 11px 40px;font:inherit;font-size:15px;color:var(--tinta);min-height:46px;
 }
 .procura input:focus{outline:none;border-color:var(--lima)}
 .procura input:focus-visible{outline:2px solid var(--lima);outline-offset:1px}
-.procura svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);
+.procura svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);
   width:17px;height:17px;color:var(--suave);pointer-events:none}
 
-.topo .direita{margin-left:auto;display:flex;align-items:center;gap:8px}
+/* No telemóvel estes dois já estão na bolsa, lá em cima. */
+.topo .direita{display:none}
 .icone-btn{
   background:var(--branco);border:1px solid var(--linha);color:var(--tinta);
-  width:42px;height:42px;border-radius:10px;display:grid;place-items:center;cursor:pointer;flex:none;
+  width:44px;height:44px;border-radius:11px;display:grid;place-items:center;cursor:pointer;flex:none;
 }
 .icone-btn:hover{background:var(--lima-suave);border-color:var(--lima)}
 .icone-btn:focus-visible{outline:2px solid var(--lima);outline-offset:2px}
@@ -157,21 +165,24 @@ button{font:inherit}
 .icone-btn.tem::after{content:'';position:absolute;top:8px;right:9px;width:7px;height:7px;
   border-radius:50%;background:var(--lima);box-shadow:0 0 0 2px var(--branco)}
 
-main{padding:20px 22px calc(40px + var(--baixo));flex:1}
+main{padding:16px 16px calc(104px + var(--baixo));flex:1}
 
 /* ---------- caminho e barra de acções ---------- */
-.caminho{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:14px;font-size:14.5px}
+.caminho{display:flex;align-items:center;gap:3px;flex-wrap:wrap;margin-bottom:12px;font-size:14px}
 .caminho button{background:none;border:none;color:var(--floresta);cursor:pointer;padding:4px 6px;
   border-radius:6px;font-weight:500}
 .caminho button:hover{background:var(--lima-suave)}
 .caminho span{color:var(--suave)}
-.caminho .aqui{color:var(--tinta);font-weight:600;padding:4px 6px}
+.caminho .aqui{font-family:Outfit;font-weight:700;font-size:19px;color:var(--tinta);
+  letter-spacing:-.02em;padding:0}
 
-.accoes{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.accoes{display:flex;gap:8px;align-items:center;margin-bottom:14px;
+  overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.accoes::-webkit-scrollbar{display:none}
 .btn{
   background:var(--branco);border:1px solid var(--linha);color:var(--tinta);
-  padding:9px 14px;border-radius:9px;cursor:pointer;font-size:14px;font-weight:500;
-  display:inline-flex;align-items:center;gap:7px;min-height:42px;
+  padding:9px 14px;border-radius:10px;cursor:pointer;font-size:14px;font-weight:500;
+  display:inline-flex;align-items:center;gap:7px;min-height:42px;white-space:nowrap;flex:none;
 }
 .btn:hover:not(:disabled){background:var(--lima-suave);border-color:var(--lima)}
 .btn:disabled{opacity:.5;cursor:not-allowed}
@@ -183,72 +194,115 @@ main{padding:20px 22px calc(40px + var(--baixo));flex:1}
 .btn.perigo:hover:not(:disabled){background:#FCEEEC;border-color:var(--vermelho)}
 .btn.pequeno{padding:7px 11px;font-size:13.5px;min-height:36px}
 
-.seleccao{background:var(--verde);color:#fff;border-radius:11px;padding:10px 14px;
+.seleccao{background:var(--verde);color:#fff;border-radius:12px;padding:10px 14px;
   display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .seleccao b{font-family:'JetBrains Mono',monospace}
 .seleccao .btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.22);color:#fff}
 .seleccao .btn:hover{background:rgba(255,255,255,.22)}
 .seleccao .fim{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
 
-/* ---------- grelha ---------- */
+/* ------------------------------------------------------------
+   A LISTA
+
+   Um bloco branco só, com fios a separar — e não N cartões a
+   flutuar. Num ecrã de telemóvel isso é a diferença entre ver
+   3 ficheiros e ver 8. As linhas têm todas a mesma altura de
+   propósito: é o que deixa a coluna dos tamanhos ser lida de
+   uma passagem de olhos.
+   ------------------------------------------------------------ */
+
+.lista{background:var(--branco);border:1px solid var(--linha);border-radius:14px;overflow:hidden}
+.lista .item{
+  display:flex;align-items:center;gap:13px;padding:11px 13px;cursor:pointer;
+  border-bottom:1px solid var(--linha);position:relative;background:var(--branco);
+}
+.lista .item:last-child{border-bottom:none}
+.lista .item:hover{background:var(--lima-suave)}
+.lista .item:focus-visible{outline:2px solid var(--lima);outline-offset:-2px}
+.lista .item.escolhido{background:var(--lima-suave)}
+
+.lista .item .capa{
+  width:44px;height:44px;border-radius:11px;flex:none;overflow:hidden;
+  background:var(--lima-suave);display:grid;place-items:center;position:relative;
+}
+.lista .item .capa img{width:100%;height:100%;object-fit:cover}
+.lista .item .capa svg{width:21px;height:21px;color:var(--floresta);opacity:.8}
+.lista .pasta .capa{background:#E0EFD5}
+.lista .pasta .capa svg{color:var(--verde);opacity:.95}
+
+.lista .item .corpo{flex:1;min-width:0;padding:0}
+.lista .item .nome{
+  font-size:14.5px;font-weight:500;line-height:1.3;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.lista .item .meta{
+  font-size:12px;color:var(--suave);margin-top:3px;
+  font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.lista .item .marca-canto{display:none}
+.lista .item .marca-linha{
+  display:inline-block;background:var(--lima-suave);color:var(--verde);
+  border-radius:5px;padding:0 6px;font-size:11px;font-weight:600;margin-right:6px;
+  font-family:'Public Sans',sans-serif;
+}
+.lista .item .escolher{
+  display:none;place-items:center;
+  flex:none;order:9;width:24px;height:24px;border-radius:7px;
+  background:var(--branco);border:1.5px solid var(--linha);
+}
+.lista.a-escolher .item .escolher{display:grid}
+.lista .item.escolhido .escolher{background:var(--verde);border-color:var(--verde)}
+.lista .item .escolher svg{width:14px;height:14px;color:#fff;opacity:0}
+.lista .item.escolhido .escolher svg{opacity:1}
+.lista .pasta .escolher{display:none}
+.lista .item .seta{width:18px;height:18px;flex:none;color:#AFC3AE;order:9}
+.grelha .item .seta{display:none}
+
+/* ---------- grelha (só em ecrã grande, para imagens) ---------- */
 .grelha{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:13px}
-.item{
+.grelha .item{
   background:var(--branco);border:1px solid var(--linha);border-radius:13px;
   overflow:hidden;cursor:pointer;position:relative;
   transition:border-color .14s,transform .14s,box-shadow .14s;
 }
-.item:hover{border-color:var(--lima);transform:translateY(-2px);
+.grelha .item:hover{border-color:var(--lima);transform:translateY(-2px);
   box-shadow:0 10px 24px -14px rgba(18,40,26,.35)}
-.item:focus-visible{outline:2px solid var(--lima);outline-offset:2px}
-.item.escolhido{border-color:var(--verde);background:var(--lima-suave)}
-.item .capa{
+.grelha .item:focus-visible{outline:2px solid var(--lima);outline-offset:2px}
+.grelha .item.escolhido{border-color:var(--verde);background:var(--lima-suave)}
+.grelha .item .capa{
   aspect-ratio:4/3;background:var(--lima-suave);display:grid;place-items:center;
   position:relative;overflow:hidden;
 }
-.item .capa img{width:100%;height:100%;object-fit:cover}
-.item .capa svg{width:36px;height:36px;color:var(--floresta);opacity:.75}
-.item .corpo{padding:10px 12px 12px}
-.item .nome{font-size:14px;font-weight:500;line-height:1.35;
+.grelha .item .capa img{width:100%;height:100%;object-fit:cover}
+.grelha .item .capa svg{width:34px;height:34px;color:var(--floresta);opacity:.75}
+.grelha .pasta .capa{background:#E0EFD5}
+.grelha .pasta .capa svg{color:var(--verde);opacity:.95}
+.grelha .item .corpo{padding:10px 12px 12px}
+.grelha .item .nome{font-size:14px;font-weight:500;line-height:1.35;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
   word-break:break-word}
-.item .meta{font-size:12px;color:var(--suave);margin-top:4px;font-family:'JetBrains Mono',monospace}
-.item .marca-canto{position:absolute;top:8px;left:8px;background:rgba(18,40,26,.82);
+.grelha .item .meta{font-size:12px;color:var(--suave);margin-top:4px;
+  font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
+.grelha .item .marca-canto{position:absolute;top:8px;left:8px;background:rgba(18,40,26,.82);
   color:#fff;border-radius:7px;padding:2px 7px;font-size:11px;font-weight:600}
-.item .marca-linha{display:none;background:var(--lima-suave);color:var(--verde);
-  border-radius:6px;padding:1px 7px;font-size:11px;font-weight:600;margin-right:6px}
-/* A caixa de escolher só aparece quando serve: ao passar o
-   rato, ao navegar pelo teclado, ou quando já há algo escolhido.
-   Sempre visível em todos os cartões é ruído. */
-.item .escolher{
+.grelha .item .marca-linha{display:none}
+.grelha .item .escolher{
   position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:7px;
   background:rgba(255,255,255,.92);border:1.5px solid var(--linha);
-  display:grid;place-items:center;z-index:2;
-  opacity:0;transition:opacity .13s;
+  display:grid;place-items:center;z-index:2;opacity:0;transition:opacity .13s;
 }
-.item:hover .escolher,
-.item:focus-within .escolher,
-.item.escolhido .escolher,
-.a-escolher .item .escolher{opacity:1}
-.item.escolhido .escolher{background:var(--verde);border-color:var(--verde)}
-.item .escolher svg{width:14px;height:14px;color:#fff;opacity:0}
-.item.escolhido .escolher svg{opacity:1}
+.grelha .item:hover .escolher,
+.grelha .item:focus-within .escolher,
+.grelha .item.escolhido .escolher,
+.grelha.a-escolher .item .escolher{opacity:1}
+.grelha .item.escolhido .escolher{background:var(--verde);border-color:var(--verde)}
+.grelha .item .escolher svg{width:14px;height:14px;color:#fff;opacity:0}
+.grelha .item.escolhido .escolher svg{opacity:1}
+.grelha .pasta .escolher{display:none}
 
-.pasta .capa{background:#E6F2DD}
-.pasta .capa svg{color:var(--verde);opacity:.9}
-
-/* ---------- lista (telemóvel) ---------- */
-.lista .item{display:flex;align-items:center;gap:12px;border-radius:11px;padding:10px 12px}
-.lista .item .capa{width:46px;height:46px;aspect-ratio:auto;border-radius:9px;flex:none}
-.lista .item .capa svg{width:22px;height:22px}
-.lista .item .corpo{padding:0;flex:1;min-width:0}
-.lista .item .escolher{position:static;flex:none;opacity:1;order:9}
-/* Dentro de um ícone de 46px a etiqueta não cabe: na lista ela
-   desce para a linha de baixo, ao lado do tamanho. */
-.lista .item .marca-canto{display:none}
-.lista .item .marca-linha{display:inline-block}
-
-.vazio{text-align:center;padding:54px 20px;color:var(--suave)}
-.vazio svg{width:44px;height:44px;opacity:.4;margin-bottom:14px}
+.vazio{text-align:center;padding:46px 20px;color:var(--suave)}
+.vazio svg{width:42px;height:42px;opacity:.35;margin-bottom:12px}
 .vazio h3{font-size:17px;color:var(--tinta);margin-bottom:6px}
 .vazio p{margin:0 auto;max-width:34ch;font-size:14.5px}
 
@@ -263,8 +317,8 @@ main{padding:20px 22px calc(40px + var(--baixo));flex:1}
 
 /* ---------- fila de envios ---------- */
 .fila{
-  position:fixed;right:18px;bottom:calc(18px + var(--baixo));z-index:60;width:min(340px,calc(100vw - 32px));
-  background:var(--branco);border:1px solid var(--linha);border-radius:13px;
+  position:fixed;right:10px;left:10px;bottom:calc(78px + var(--baixo));z-index:60;
+  background:var(--branco);border:1px solid var(--linha);border-radius:14px;
   box-shadow:0 18px 40px -18px rgba(18,40,26,.4);display:none;overflow:hidden;
 }
 .fila.mostra{display:block}
@@ -277,21 +331,35 @@ main{padding:20px 22px calc(40px + var(--baixo));flex:1}
 .fila .linha:last-child{border-bottom:none}
 .fila .linha .nome{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fila .linha .estado{font-size:12px;color:var(--suave);margin-top:5px;
-  display:flex;justify-content:space-between;gap:9px}
+  display:flex;justify-content:space-between;gap:9px;
+  font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
 .fila .linha.falhou .estado{color:var(--vermelho)}
 .fila .linha .fecho{margin-top:6px;height:8px}
 .fila .linha .fecho .puxa{height:6px}
 
-/* ---------- janelas ---------- */
-.fundo{position:fixed;inset:0;background:rgba(10,28,16,.5);z-index:70;
-  display:none;align-items:center;justify-content:center;padding:18px;
+/* ------------------------------------------------------------
+   JANELAS
+
+   No telemóvel sobem de baixo, como uma folha, e param onde o
+   polegar chega. Num ecrã grande ficam ao centro.
+   ------------------------------------------------------------ */
+
+.fundo{position:fixed;inset:0;background:rgba(8,36,15,.55);z-index:70;
+  display:none;align-items:flex-end;justify-content:center;
   backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 .fundo.aberto{display:flex}
 .janela{
-  background:var(--branco);border-radius:16px;width:100%;max-width:470px;
-  max-height:90vh;overflow-y:auto;overscroll-behavior:contain;
+  background:var(--branco);border-radius:20px 20px 0 0;width:100%;max-width:470px;
+  max-height:88vh;overflow-y:auto;overscroll-behavior:contain;
+  padding-bottom:var(--baixo);animation:subir .22s ease-out;
 }
-.janela .cabeca{padding:18px 22px 14px;border-bottom:1px solid var(--linha)}
+@keyframes subir{from{transform:translateY(14px);opacity:.6}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.janela{animation:none}}
+.janela .cabeca{padding:18px 22px 14px;border-bottom:1px solid var(--linha);position:relative}
+.janela .cabeca::before{
+  content:'';position:absolute;top:7px;left:50%;transform:translateX(-50%);
+  width:38px;height:4px;border-radius:2px;background:var(--linha);
+}
 .janela .cabeca h2{font-size:19px}
 .janela .cabeca p{margin:5px 0 0;color:var(--suave);font-size:14px}
 .janela .corpo{padding:20px 22px}
@@ -300,15 +368,15 @@ main{padding:20px 22px calc(40px + var(--baixo));flex:1}
 .campo{margin-bottom:15px}
 .campo label{display:block;font-size:13.5px;font-weight:600;color:var(--suave);margin-bottom:5px}
 .campo input,.campo select{
-  width:100%;background:var(--fundo);border:1px solid var(--linha);border-radius:9px;
-  padding:11px 12px;font:inherit;font-size:15.5px;color:var(--tinta);min-height:46px;
+  width:100%;background:var(--fundo);border:1px solid var(--linha);border-radius:10px;
+  padding:11px 12px;font:inherit;font-size:16px;color:var(--tinta);min-height:48px;
 }
 .campo input:focus,.campo select:focus{outline:none;border-color:var(--lima);background:var(--branco)}
 .campo input:focus-visible,.campo select:focus-visible{outline:2px solid var(--lima);outline-offset:1px}
 .campo .dica{font-size:12.5px;color:var(--suave);margin-top:5px}
 
 .ligacao-feita{
-  background:var(--lima-suave);border:1px solid var(--lima);border-radius:10px;
+  background:var(--lima-suave);border:1px solid var(--lima);border-radius:11px;
   padding:13px;margin-bottom:14px;
 }
 .ligacao-feita .url{font-family:'JetBrains Mono',monospace;font-size:13px;
@@ -316,22 +384,23 @@ main{padding:20px 22px calc(40px + var(--baixo));flex:1}
 
 /* ---------- leitor ---------- */
 .leitor{
-  position:fixed;left:0;right:0;bottom:0;z-index:55;background:var(--verde);color:#fff;
-  padding:11px 16px calc(11px + var(--baixo));display:none;align-items:center;gap:13px;
+  position:fixed;left:0;right:0;bottom:calc(68px + var(--baixo));z-index:55;
+  background:var(--noite);color:#fff;
+  padding:11px 16px;display:none;align-items:center;gap:13px;
   border-top:1px solid #1E6B33;
 }
 .leitor.mostra{display:flex}
 .leitor .quem{flex:1;min-width:0}
 .leitor .quem b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.leitor .quem small{color:#A8C3A8;font-size:12px}
+.leitor .quem small{color:#9FBF9F;font-size:12px}
 .leitor audio,.leitor video{max-width:300px;width:100%}
-.leitor button{background:rgba(255,255,255,.12);border:none;color:#fff;border-radius:9px;
+.leitor button{background:rgba(255,255,255,.12);border:none;color:#fff;border-radius:10px;
   width:40px;height:40px;display:grid;place-items:center;cursor:pointer;flex:none}
 
 /* ---------- recado ---------- */
 .aviso{
-  position:fixed;left:50%;bottom:calc(22px + var(--baixo));transform:translateX(-50%) translateY(12px);
-  background:var(--tinta);color:#fff;padding:12px 18px;border-radius:10px;font-size:14.5px;
+  position:fixed;left:50%;bottom:calc(86px + var(--baixo));transform:translateX(-50%) translateY(12px);
+  background:var(--tinta);color:#fff;padding:12px 18px;border-radius:11px;font-size:14.5px;
   z-index:90;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;
   max-width:calc(100vw - 32px);text-align:center;
 }
@@ -339,32 +408,122 @@ main{padding:20px 22px calc(40px + var(--baixo));flex:1}
 .aviso.mau{background:var(--vermelho)}
 .aviso.bom{background:var(--verde)}
 
-/* ---------- barra de baixo, telemóvel ---------- */
-.baixo{display:none}
+/* ------------------------------------------------------------
+   BARRA DE BAIXO
 
-@media (max-width:860px){
-  .app{grid-template-columns:1fr}
-  .lado{display:none}
-  .topo{padding-left:14px;padding-right:14px}
-  main{padding:14px 14px calc(96px + var(--baixo))}
-  .grelha{grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:10px}
+   Cinco lugares. O do meio não leva rótulo de propósito: era
+   o rótulo que batia contra os dos lados e fazia a barra
+   parecer partida.
+   ------------------------------------------------------------ */
 
-  .baixo{
-    display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;
-    background:rgba(244,248,241,.96);backdrop-filter:blur(12px);
-    -webkit-backdrop-filter:blur(12px);border-top:1px solid var(--linha);
-    padding:6px 8px calc(6px + var(--baixo));
+.baixo{
+  display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;align-items:flex-end;
+  background:rgba(255,255,255,.94);backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);border-top:1px solid var(--linha);
+  padding:7px 6px calc(7px + var(--baixo));
+}
+.baixo button{
+  flex:1;background:none;border:none;color:var(--suave);cursor:pointer;padding:5px 2px;
+  border-radius:10px;font-size:10.5px;font-weight:500;display:flex;flex-direction:column;
+  align-items:center;gap:3px;min-height:52px;justify-content:center;position:relative;
+}
+.baixo button svg{width:22px;height:22px}
+.baixo button.activo{color:var(--verde)}
+.baixo button.activo svg{color:var(--verde)}
+.baixo button:focus-visible{outline:2px solid var(--lima);outline-offset:-2px}
+.baixo .mais{
+  flex:none;width:54px;height:54px;border-radius:50%;background:var(--lima);color:#08240F;
+  margin:0 6px;transform:translateY(-14px);box-shadow:0 8px 20px -6px rgba(122,196,35,.6);
+  min-height:0;padding:0;font-size:0;gap:0;
+}
+.baixo .mais svg{width:25px;height:25px}
+.baixo .mais:hover{background:var(--lima-escuro)}
+.baixo button .conta-selo{
+  position:absolute;top:2px;right:50%;margin-right:-20px;
+  background:var(--vermelho);color:#fff;border-radius:9px;
+  font-size:10px;font-weight:700;padding:0 5px;font-family:'JetBrains Mono',monospace;
+}
+
+/* ============================================================
+   ECRÃ GRANDE
+
+   A bolsa dá lugar à barra lateral, que tem espaço para o
+   nome completo de cada secção.
+   ============================================================ */
+
+@media (min-width:861px){
+  .app{display:grid;grid-template-columns:var(--barra) 1fr;min-height:100%}
+  .bolsa{display:none}
+  .baixo{display:none}
+
+  .lado{
+    display:flex;background:var(--noite);color:var(--lima-suave);
+    padding:calc(18px + var(--alto)) 16px calc(18px + var(--baixo));
+    flex-direction:column;gap:20px;
+    position:sticky;top:0;height:100vh;overflow-y:auto;
   }
-  .baixo button{
-    flex:1;background:none;border:none;color:var(--suave);cursor:pointer;padding:7px 4px;
-    border-radius:9px;font-size:11px;display:flex;flex-direction:column;align-items:center;
-    gap:3px;min-height:50px;position:relative;
+  .marca{display:flex;align-items:center;gap:9px;font-family:Outfit;font-weight:800;
+    font-size:19px;color:#fff;text-decoration:none;letter-spacing:-.02em}
+
+  .enviar-btn{
+    background:var(--lima);color:#08240F;border:none;border-radius:12px;
+    padding:13px;font-family:Outfit;font-weight:600;font-size:15.5px;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;
   }
-  .baixo button svg{width:21px;height:21px}
-  .baixo button.activo{color:var(--verde);background:var(--lima-suave)}
-  .baixo .mais{background:var(--lima);color:#0A2F16;border-radius:11px;margin:0 4px}
-  .leitor.mostra{bottom:calc(62px + var(--baixo))}
-  .fila{right:10px;left:10px;width:auto;bottom:calc(72px + var(--baixo))}
+  .enviar-btn:hover{background:var(--lima-escuro)}
+  .enviar-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+  .menu{display:flex;flex-direction:column;gap:2px}
+  .menu button{
+    background:none;border:none;color:#9FBF9F;text-align:left;cursor:pointer;
+    padding:10px 12px;border-radius:10px;display:flex;align-items:center;gap:11px;
+    font-size:14.5px;min-height:42px;
+  }
+  .menu button svg{width:19px;height:19px;flex:none}
+  .menu button:hover{background:rgba(255,255,255,.07);color:#fff}
+  .menu button.activo{background:rgba(122,196,35,.17);color:var(--lima);font-weight:600}
+  .menu button .conta-selo{
+    margin-left:auto;background:var(--lima);color:#08240F;border-radius:9px;
+    font-size:11px;font-weight:700;padding:1px 7px;font-family:'JetBrains Mono',monospace;
+  }
+
+  .espaco{margin-top:auto;background:rgba(0,0,0,.25);border-radius:13px;padding:14px}
+  .espaco .numeros{display:flex;justify-content:space-between;font-size:12.5px;
+    color:#9FBF9F;margin-bottom:8px}
+  .espaco .numeros b{color:#fff;font-family:'JetBrains Mono',monospace;font-weight:500;
+    font-variant-numeric:tabular-nums}
+  .espaco .fecho{background:rgba(0,0,0,.4)}
+  .espaco .fecho .puxa{background:#fff;box-shadow:0 0 0 2px rgba(8,36,15,.8)}
+  .espaco .plano{display:flex;align-items:center;gap:7px;margin-top:11px;font-size:12.5px;
+    color:#9FBF9F}
+  .espaco .plano b{color:var(--lima);font-weight:600}
+  .espaco button{
+    width:100%;margin-top:10px;background:rgba(255,255,255,.1);
+    border:1px solid rgba(255,255,255,.18);
+    color:#fff;border-radius:10px;padding:9px;font-size:13.5px;cursor:pointer;min-height:40px;
+  }
+  .espaco button:hover{background:rgba(255,255,255,.17)}
+
+  .topo{
+    position:sticky;top:0;z-index:30;background:rgba(244,248,241,.93);
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--linha);
+    padding:calc(12px + var(--alto)) 22px 12px;
+  }
+  .procura{max-width:460px}
+  .topo .direita{margin-left:auto;display:flex;align-items:center;gap:8px}
+
+  main{padding:20px 22px 40px}
+  .caminho .aqui{font-size:21px}
+  .accoes{flex-wrap:wrap;overflow:visible}
+
+  .fundo{align-items:center;padding:18px}
+  .janela{border-radius:16px;max-height:90vh;padding-bottom:0}
+  .janela .cabeca::before{display:none}
+
+  .fila{right:18px;left:auto;width:min(340px,calc(100vw - 32px));bottom:calc(18px + var(--baixo))}
+  .leitor{bottom:0;padding-bottom:calc(11px + var(--baixo))}
+  .aviso{bottom:calc(22px + var(--baixo))}
 }
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -373,6 +532,40 @@ main{padding:20px 22px calc(40px + var(--baixo));flex:1}
 <body>
 
 <div class="app">
+
+  <!-- ============ a bolsa: cabeçalho do telemóvel ============
+
+       Leva o que a barra lateral tinha e o telemóvel nunca via:
+       o espaço que resta, o plano, e por onde se compra mais.
+       ========================================================= -->
+  <header class="bolsa">
+    <div class="cume">
+      <a class="marca" href="#">
+        <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M7 11a9 9 0 0 1 18 0v3H7z" fill="none" stroke="#7AC423" stroke-width="2.6"/>
+          <rect x="4" y="13" width="24" height="16" rx="3" fill="#7AC423"/>
+          <rect x="14.6" y="13" width="2.8" height="16" fill="#08240F"/>
+        </svg>
+        Bag Security
+      </a>
+      <div class="fim">
+        <button class="redondo" id="b-recebidos-m" aria-label="Recebidos" data-accao="ir-recebidos">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 12h-6l-2 3h-4l-2-3H2"/>
+            <path d="M5.5 5h13l3.5 7v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/>
+          </svg>
+        </button>
+        <button class="redondo" aria-label="Sair" data-accao="sair">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div id="bolsa-espaco"></div>
+  </header>
 
   <!-- ============ barra lateral ============ -->
   <aside class="lado">
@@ -629,18 +822,31 @@ function desenharMenu() {
       '<svg viewBox="0 0 24 24">' + VISTAS[1].icone + '</svg>Média</button>' +
     '<button class="mais" data-accao="escolher-ficheiros" aria-label="Enviar ficheiros">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" ' +
-      'stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Enviar</button>' +
+      'stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>' +
     '<button data-vista="partilhados" class="' + (E.vista === 'partilhados' ? 'activo' : '') + '">' +
       '<svg viewBox="0 0 24 24">' + VISTAS[2].icone + '</svg>Links</button>' +
     '<button data-vista="lixeira" class="' + (E.vista === 'lixeira' ? 'activo' : '') + '">' +
       '<svg viewBox="0 0 24 24">' + VISTAS[4].icone + '</svg>Lixeira</button>';
 }
 
+/* O sinal de "tem coisas novas" existe em dois sítios: no botão
+   do topo em ecrã grande, e no redondo da bolsa no telemóvel.
+   Só um deles está à vista de cada vez, mas marcam-se os dois —
+   sai mais barato do que perguntar qual é que está. */
+function marcarRecebidos(tem) {
+  ['b-recebidos', 'b-recebidos-m'].forEach(function (id) {
+    var b = $(id);
+    if (b) b.classList.toggle('tem', !!tem);
+  });
+}
+
 function desenharEspaco() {
   var c = E.conta;
   if (!c) return;
   var e = c.espaco;
+  var apertado = e.percentagem >= 85;
 
+  /* Barra lateral — ecrã grande. */
   $('espaco').innerHTML =
     '<div class="numeros"><span>Espaço</span>' +
       '<b>' + esc(e.usadoLegivel) + ' / ' + esc(e.quotaLegivel) + '</b></div>' +
@@ -648,7 +854,36 @@ function desenharEspaco() {
     '<div class="plano">Plano <b>' + esc(c.plano.nome) + '</b>' +
       (c.plano.valido ? '' : ' · expirado') + '</div>' +
     '<button data-accao="planos">' +
-      (e.percentagem >= 85 ? 'Preciso de mais espaço' : 'Ver planos') + '</button>';
+      (apertado ? 'Preciso de mais espaço' : 'Ver planos') + '</button>';
+
+  /* A bolsa — telemóvel.
+
+     Começa pelo que resta, não pelo que foi gasto: quem abre a
+     aplicação no telemóvel quer saber se ainda cabe o que traz
+     na mão. O quanto já lá está vai a seguir, em letra pequena,
+     para quem quiser confirmar. */
+  var alvo = $('bolsa-espaco');
+  if (!alvo) return;
+
+  var partes = String(e.livreLegivel || '').split(' ');
+  var quanto = partes[0] || '0';
+  var n = parseFloat(quanto);
+  if (!isNaN(n) && n >= 10) quanto = String(Math.round(n));
+  var unidade = partes.slice(1).join(' ');
+
+  alvo.innerHTML =
+    '<div class="livre"><b>' + esc(quanto) + '</b>' +
+      '<span>' + esc(unidade) + ' livres</span></div>' +
+    fecho(e.percentagem) +
+    '<div class="rodape">' +
+      '<div class="dados">' +
+        '<b>' + esc(c.plano.nome) + '</b>' +
+        (c.plano.valido ? '' : ' <span class="mau">· expirado</span>') +
+        ' · ' + esc(e.usadoLegivel) + ' de ' + esc(e.quotaLegivel) +
+      '</div>' +
+      '<button class="mais-espaco" data-accao="planos">' +
+        (apertado ? 'Mais espaço' : 'Planos') + '</button>' +
+    '</div>';
 }
 
 /* ============================================================
@@ -661,7 +896,7 @@ async function carregarConta() {
   try {
     var r = await api('/inbox', {});
     E.porVer = r.porVer || 0;
-    $('b-recebidos').classList.toggle('tem', E.porVer > 0);
+    marcarRecebidos(E.porVer > 0);
   } catch (e) {}
   desenharMenu();
 }
@@ -687,7 +922,7 @@ async function carregar() {
       var i = await api('/inbox', {});
       E.envios = i.envios; E.ficheiros = []; E.pastas = [];
       E.porVer = 0;
-      $('b-recebidos').classList.remove('tem');
+      marcarRecebidos(false);
       api('/inbox-seen', {}).catch(function () {});
 
     } else {
@@ -717,7 +952,11 @@ function desenhar() {
 
   if (!tudo.length) return area.innerHTML = vazioDe();
 
-  var estreito = window.innerWidth <= 560;
+  /* Em lista até aos 860px, que é onde a barra lateral sai de
+     cena. A grelha só compensa quando há largura para as
+     miniaturas valerem o espaço que ocupam; abaixo disso são
+     mosaicos grandes com um ícone pequeno lá dentro. */
+  var estreito = window.innerWidth <= 860;
   var aEscolher = Object.keys(E.escolhidos).length ? ' a-escolher' : '';
   area.innerHTML = '<div class="' + (estreito ? 'lista' : 'grelha') + aEscolher + '">' +
     E.pastas.map(desenharPasta).join('') +
@@ -738,11 +977,17 @@ function vazioDe() {
     '<h3>' + esc(t[0]) + '</h3><p>' + esc(t[1]) + '</p></div>';
 }
 
+/* Numa pasta o ícone já diz que é uma pasta: escrever "pasta"
+   por baixo do nome é gastar a linha a repetir o desenho. No
+   lugar dela vai a seta, que diz o que o toque faz. */
 function desenharPasta(p) {
   return '<article class="item pasta" tabindex="0" data-pasta="' + esc(p.id) + '">' +
     '<div class="capa">' + icone('pasta') + '</div>' +
-    '<div class="corpo"><div class="nome">' + esc(p.nome) + '</div>' +
-    '<div class="meta">pasta</div></div></article>';
+    '<div class="corpo"><div class="nome">' + esc(p.nome) + '</div></div>' +
+    '<svg class="seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M9 18l6-6-6-6"/></svg>' +
+    '<span class="escolher" aria-hidden="true"></span></article>';
 }
 
 function desenharFicheiro(f) {
@@ -798,6 +1043,10 @@ function desenharCaminho() {
       '</span>';
     return;
   }
+  if (!E.caminho.length) {
+    c.innerHTML = '<span class="aqui">Os meus ficheiros</span>';
+    return;
+  }
   var pedacos = ['<button data-ir-pasta="">Os meus ficheiros</button>'];
   E.caminho.forEach(function (p, i) {
     pedacos.push('<span>/</span>');
@@ -833,7 +1082,7 @@ function desenharAccoes() {
         '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>' +
         '</svg>Nova pasta</button>' +
       '<button class="btn" data-accao="novo-documento">Novo documento</button>' +
-      '<select class="btn" id="ordem" style="padding-right:12px">' +
+      '<select class="btn pequeno" id="ordem" style="padding:7px 8px;max-width:135px">' +
         '<option value="recente">Mais recentes</option>' +
         '<option value="antigo">Mais antigos</option>' +
         '<option value="nome">Nome A–Z</option>' +
@@ -1552,6 +1801,50 @@ var contaArrastos = 0;
     }
   });
 });
+
+/* Escolher vários, no telemóvel.
+
+   Num ecrã com rato a caixa de escolha aparece ao passar por
+   cima. No telemóvel não há "por cima": ou estão sempre à
+   vista, a sujar a margem de toda a lista, ou há um gesto para
+   as chamar. Carregar sem largar é esse gesto — é o que toda a
+   gente já faz nas fotografias do telefone.
+
+   A partir da primeira escolhida, tocar passa a escolher em vez
+   de abrir; essa parte já existia. Isto só dá a entrada. */
+(function () {
+  var relogio = null, escolheu = false;
+
+  function comecar(ev) {
+    escolheu = false;
+    if (!ev.target.closest) return;
+    var alvo = ev.target.closest('[data-ficheiro]');
+    if (!alvo || Object.keys(E.escolhidos).length) return;
+    relogio = setTimeout(function () {
+      relogio = null;
+      escolheu = true;
+      E.escolhidos[alvo.getAttribute('data-ficheiro')] = true;
+      if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} }
+      desenhar();
+    }, 450);
+  }
+  function parar() { if (relogio) { clearTimeout(relogio); relogio = null; } }
+
+  document.addEventListener('touchstart', comecar, { passive: true });
+  document.addEventListener('touchmove', parar, { passive: true });
+  document.addEventListener('touchend', parar);
+  document.addEventListener('touchcancel', parar);
+
+  /* O dedo que acabou de escolher não deve também abrir o
+     ficheiro. Apanha-se o clique na descida, antes de chegar a
+     quem o trataria. */
+  document.addEventListener('click', function (ev) {
+    if (!escolheu) return;
+    escolheu = false;
+    ev.stopPropagation();
+    ev.preventDefault();
+  }, true);
+})();
 
 window.addEventListener('resize', function () { if (E.ficheiros) desenhar(); });
 
