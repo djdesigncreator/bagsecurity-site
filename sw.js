@@ -12,7 +12,7 @@
    respostas da API. Um painel que mostrasse os ficheiros de
    ontem como se fossem de agora seria pior do que não abrir. */
 
-const CASCA = 'bs-casca-v2';
+const CASCA = 'bs-casca-v3';
 
 const FICHEIROS = [
   '/',
@@ -61,9 +61,21 @@ self.addEventListener('fetch', function (e) {
 
   if (!pedido.url.startsWith(self.location.origin)) return;
 
-  /* Da rede primeiro, do guardado se a rede faltar. */
+  /* Da rede primeiro, do guardado se a rede faltar.
+
+     As páginas vão com cache:'reload' de propósito. Sem isso,
+     o fetch aqui dentro serve-se do cache HTTP do browser —
+     e o alojamento manda guardar durante dez minutos. O
+     efeito é feio: uma correcção publicada demora a chegar e,
+     pior, o service worker volta a arquivar a versão velha,
+     prolongando-a. Os ficheiros fixos podem usar o cache à
+     vontade; o HTML, não. */
+  const aPagina = pedido.mode === 'navigate' || pedido.destination === 'document';
+
   e.respondWith(
-    fetch(pedido).then(function (resposta) {
+    fetch(aPagina ? new Request(pedido.url, {
+      cache: 'reload', credentials: 'same-origin', redirect: 'follow'
+    }) : pedido).then(function (resposta) {
       if (resposta && resposta.ok && resposta.type === 'basic') {
         const copia = resposta.clone();
         caches.open(CASCA).then(function (c) { c.put(pedido, copia); });
