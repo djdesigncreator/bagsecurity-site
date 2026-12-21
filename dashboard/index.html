@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Os meus ficheiros · Bag Security</title>
 <meta name="theme-color" content="#14582A">
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Bag Security">
@@ -721,7 +721,7 @@ main{padding:16px 16px calc(104px + var(--baixo));flex:1}
 
 var CFG = {
   API:   'https://bagsecurity-proxy.onrender.com',
-  LOGIN: '../login.html'
+  LOGIN: '/login'
 };
 
 var GUARDA = 'bs_sessao';
@@ -2394,9 +2394,24 @@ window.addEventListener('beforeunload', function (e) {
   if (E.aEnviar) { e.preventDefault(); e.returnValue = ''; }
 });
 
+/* O service worker mudou de /dashboard/ para a raiz, para o
+   âmbito passar a cobrir o site inteiro. O antigo não sai
+   sozinho: um registo mais específico continua a mandar na
+   sua pasta, e enquanto lá estivesse a app continuaria a
+   acender a barra de endereço ao sair para o login. Por isso
+   despede-se primeiro o antigo e só depois se regista o novo. */
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', function () {
-    navigator.serviceWorker.register('sw.js').catch(function () {});
+  window.addEventListener('load', async function () {
+    try {
+      const registos = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(registos.map(function (r) {
+        return r.scope.indexOf('/dashboard/') !== -1 ? r.unregister() : null;
+      }));
+    } catch (e) { /* se não der para limpar, segue à mesma */ }
+
+    try {
+      await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+    } catch (e) { /* sem service worker a app continua a funcionar */ }
   });
 }
 

@@ -1,0 +1,32 @@
+{
+  "name": "Bag Security",
+  "short_name": "Bag Security",
+  "description": "Os seus ficheiros, com segurança primeiro.",
+  "id": "/",
+  "start_url": "/dashboard/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#14582A",
+  "theme_color": "#14582A",
+  "lang": "pt-MZ",
+  "dir": "ltr",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    { "src": "/dashboard/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/dashboard/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/dashboard/icone-mascara.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Os meus ficheiros",
+      "url": "/dashboard/",
+      "icons": [{ "src": "/dashboard/icone-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Recebidos",
+      "url": "/dashboard/?vista=recebidos",
+      "icons": [{ "src": "/dashboard/icone-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
