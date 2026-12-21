@@ -12,7 +12,7 @@
    respostas da API. Um painel que mostrasse os ficheiros de
    ontem como se fossem de agora seria pior do que não abrir. */
 
-const CASCA = 'bs-casca-v3';
+const CASCA = 'bs-casca-v4';
 
 const FICHEIROS = [
   '/',
@@ -63,19 +63,24 @@ self.addEventListener('fetch', function (e) {
 
   /* Da rede primeiro, do guardado se a rede faltar.
 
-     As páginas vão com cache:'reload' de propósito. Sem isso,
-     o fetch aqui dentro serve-se do cache HTTP do browser —
-     e o alojamento manda guardar durante dez minutos. O
-     efeito é feio: uma correcção publicada demora a chegar e,
-     pior, o service worker volta a arquivar a versão velha,
-     prolongando-a. Os ficheiros fixos podem usar o cache à
-     vontade; o HTML, não. */
-  const aPagina = pedido.mode === 'navigate' || pedido.destination === 'document';
+     O pedido vai para a rede TAL COMO VEIO. Houve aqui uma
+     tentativa de o reconstruir, para obrigar o HTML a vir
+     sempre fresco em vez de sair do cache do browser, e ela
+     partiu o site: um pedido de navegação traz
+     redirect:'manual', e ao reconstruí-lo passava a 'follow'.
+     O alojamento responde a /dashboard com um
+     redireccionamento para /dashboard/, a resposta chegava
+     já redireccionada, e o Chrome proíbe um service worker de
+     responder assim a uma navegação — a página dava erro.
+     Qualquer endereço de pasta sem a barra final deixava de
+     abrir.
 
+     Com o pedido original, o redireccionamento volta em
+     bruto e é o browser que o segue, como deve ser. O HTML
+     passa a obedecer ao cache normal do browser: menos
+     fresco, mas a funcionar. */
   e.respondWith(
-    fetch(aPagina ? new Request(pedido.url, {
-      cache: 'reload', credentials: 'same-origin', redirect: 'follow'
-    }) : pedido).then(function (resposta) {
+    fetch(pedido).then(function (resposta) {
       if (resposta && resposta.ok && resposta.type === 'basic') {
         const copia = resposta.clone();
         caches.open(CASCA).then(function (c) { c.put(pedido, copia); });
