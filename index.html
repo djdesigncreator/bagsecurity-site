@@ -1,282 +1,623 @@
 <!DOCTYPE html>
-<html lang="pt-MZ">
+<html lang="pt">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bag Security — Segurança primeiro, hospedagem depois</title>
-<meta name="description" content="Hospedagem de ficheiros feita em Moçambique. Guarde, partilhe e envie documentos, fotografias e vídeos. Pague em meticais, por carteira móvel ou cartão.">
-<meta name="theme-color" content="#14582A">
-
-<meta property="og:title" content="Bag Security">
-<meta property="og:description" content="Segurança primeiro, hospedagem depois. Os seus ficheiros, em Moçambique.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bag Security — guarde os seus ficheiros, pague em meticais</title>
+<meta name="description" content="Documentos, fotografias e vídeos guardados e partilhados a partir do telemóvel. Partilha com prazo, password e limite. 500 MB grátis, sem cartão.">
+<link rel="canonical" href="https://bag-security.com/">
+<meta property="og:title" content="Bag Security — guarde os seus ficheiros, pague em meticais">
+<meta property="og:description" content="Partilha com prazo, password e limite de descargas. 500 MB grátis, sem cartão.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://bag-security.com/">
-<meta property="og:locale" content="pt_MZ">
-
+<meta name="theme-color" content="#14582A">
 <link rel="icon" href="dashboard/icone-192.png">
-<link rel="apple-touch-icon" href="dashboard/icone-192.png">
-
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  :root{
-    --verde:#14582A; --floresta:#1E6B33; --lima:#7AC423; --lima-esc:#66A81A;
-    --lima-suave:#EEF8E2; --fundo:#F4F8F1; --branco:#fff;
-    --tinta:#12281A; --suave:#5F7565; --linha:#E2EBDC;
-  }
-  *{box-sizing:border-box;margin:0;padding:0}
-  html{-webkit-text-size-adjust:100%}
-  body{
-    font-family:'Public Sans',system-ui,sans-serif;
-    background:var(--fundo); color:var(--tinta);
-    line-height:1.6; -webkit-font-smoothing:antialiased;
-  }
-  .env{width:min(1080px,100% - 2.5rem); margin-inline:auto}
+:root{
+  --noite:#08240F;
+  --verde:#14582A;
+  --floresta:#1E6B33;
+  --lima:#7AC423;
+  --lima-escuro:#66A81A;
+  --lima-suave:#EEF8E2;
+  --fundo:#F4F8F1;
+  --branco:#FFFFFF;
+  --tinta:#12281A;
+  --suave:#5F7565;
+  --linha:#E2EBDC;
+  --ambar:#D08700;
+  --alto:env(safe-area-inset-top,0px);
+  --baixo:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{
+  margin:0;background:var(--fundo);color:var(--tinta);
+  font-family:'Public Sans',system-ui,sans-serif;font-size:16.5px;line-height:1.6;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden;
+}
+a{color:var(--floresta)}
+h1,h2,h3{font-family:Outfit,'Public Sans',sans-serif;margin:0;letter-spacing:-.03em;color:var(--tinta)}
+.mono{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
+.dentro{max-width:1080px;margin:0 auto;padding:0 22px}
 
-  /* ---------- barra ---------- */
-  .topo{position:sticky; top:0; z-index:20; background:rgba(20,88,42,.97); backdrop-filter:blur(8px)}
-  .topo .env{display:flex; align-items:center; gap:1rem; padding:.9rem 0}
-  .marca{display:flex; align-items:center; gap:.6rem; color:#fff; text-decoration:none;
-    font-family:'Outfit',sans-serif; font-weight:800; font-size:1.15rem; letter-spacing:-.01em}
-  .marca span{color:var(--lima)}
-  .topo nav{margin-left:auto; display:flex; align-items:center; gap:.4rem}
-  .lig{color:#CFE3D4; text-decoration:none; font-weight:500; font-size:.95rem;
-    padding:.5rem .75rem; border-radius:8px}
-  .lig:hover{color:#fff; background:rgba(255,255,255,.08)}
-  .btn{display:inline-block; text-decoration:none; font-weight:600; border-radius:10px;
-    padding:.68rem 1.25rem; transition:transform .12s ease, background .15s ease}
-  .btn:active{transform:translateY(1px)}
-  .btn-lima{background:var(--lima); color:#0C2A12}
-  .btn-lima:hover{background:var(--lima-esc)}
-  .btn-linha{border:1.5px solid rgba(255,255,255,.35); color:#fff}
-  .btn-linha:hover{border-color:var(--lima); color:var(--lima)}
+/* ---------- topo ---------- */
+.topo{
+  position:sticky;top:0;z-index:50;background:rgba(244,248,241,.92);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--linha);
+  padding:calc(11px + var(--alto)) 22px 11px;display:flex;align-items:center;gap:12px;
+}
+.topo .marca{display:flex;align-items:center;gap:9px;font-family:Outfit,'Public Sans',sans-serif;
+  font-weight:800;font-size:17px;color:var(--tinta);text-decoration:none;letter-spacing:-.02em}
+.topo nav{margin-left:auto;display:flex;gap:9px;align-items:center}
+.topo nav a{font-size:14.5px;color:var(--suave);text-decoration:none;padding:7px 9px;border-radius:8px}
+.topo nav a:hover{color:var(--tinta);background:var(--lima-suave)}
+.topo nav a.forte{
+  background:var(--verde);color:#fff;padding:9px 16px;border-radius:10px;
+  font-family:Outfit,'Public Sans',sans-serif;font-weight:600;
+}
+.topo nav a.forte:hover{background:var(--floresta);color:#fff}
 
-  /* ---------- herói ---------- */
-  .heroi{background:var(--verde); color:#fff; padding:clamp(3rem,9vw,6rem) 0 0; overflow:hidden}
-  .heroi .env{display:grid; gap:clamp(2rem,5vw,3.5rem); grid-template-columns:1fr}
-  @media(min-width:900px){ .heroi .env{grid-template-columns:1.05fr .95fr; align-items:center} }
-  .selo{display:inline-flex; align-items:center; gap:.5rem; background:rgba(122,196,35,.16);
-    border:1px solid rgba(122,196,35,.35); color:var(--lima);
-    font-size:.82rem; font-weight:600; padding:.35rem .8rem; border-radius:999px; margin-bottom:1.1rem}
-  .selo i{width:6px;height:6px;border-radius:50%;background:var(--lima);display:block}
-  h1{font-family:'Outfit',sans-serif; font-weight:800; letter-spacing:-.025em;
-    font-size:clamp(2.1rem,5.5vw,3.5rem); line-height:1.08; margin-bottom:1rem}
-  h1 em{font-style:normal; color:var(--lima)}
-  .sub{color:#C9DFD0; font-size:clamp(1rem,2vw,1.12rem); max-width:46ch; margin-bottom:1.8rem}
-  .accoes{display:flex; flex-wrap:wrap; gap:.7rem; margin-bottom:1.5rem}
-  .tranquilo{display:flex; flex-wrap:wrap; gap:1.1rem; color:#9FBFA8; font-size:.88rem}
-  .tranquilo b{color:#fff; font-weight:600}
+/* ---------- botões ---------- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;
+  padding:14px 24px;min-height:52px;text-decoration:none;cursor:pointer;border:none;
+  font-family:Outfit,'Public Sans',sans-serif;font-weight:600;font-size:16.5px;
+}
+.btn.lima{background:var(--lima);color:var(--noite)}
+.btn.lima:hover{background:var(--lima-escuro)}
+.btn.escuro{background:var(--verde);color:#fff}
+.btn.escuro:hover{background:var(--floresta)}
+.btn.linha{background:var(--branco);border:1px solid var(--linha);color:var(--tinta)}
+.btn.linha:hover{border-color:var(--lima);background:var(--lima-suave)}
+.btn:focus-visible{outline:2px solid var(--lima);outline-offset:3px}
 
-  /* ---------- fecho de correr ---------- */
-  .fecho{display:block; width:100%; height:auto; max-width:420px; margin-inline:auto;
-    filter:drop-shadow(0 18px 40px rgba(0,0,0,.33))}
-  .dente{animation:subir .9s cubic-bezier(.2,.8,.3,1) backwards}
-  @keyframes subir{from{opacity:0; transform:translateY(10px)}to{opacity:1}}
-  @media(prefers-reduced-motion:reduce){ .dente{animation:none} }
+/* ============================================================
+   ENTRADA — o fecho é a marca, por isso é ele que abre a porta
+   ============================================================ */
+.heroi{padding:58px 0 10px;position:relative}
+.heroi .grelha{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center}
+.selo-mz{
+  display:inline-flex;align-items:center;gap:7px;background:var(--lima-suave);
+  border:1px solid var(--lima);border-radius:30px;padding:5px 13px;
+  font-size:13px;font-weight:600;color:var(--verde);margin-bottom:20px;
+}
+.heroi h1{font-size:clamp(35px,5.6vw,58px);line-height:1.05;max-width:15ch;text-wrap:balance}
+.heroi h1 em{font-style:normal;color:var(--floresta)}
+.heroi .conta{font-size:18.5px;color:var(--suave);max-width:46ch;margin:20px 0 28px;line-height:1.55}
+.heroi .accoes{display:flex;gap:11px;flex-wrap:wrap;margin-bottom:20px}
+.heroi .letrinha{font-size:14px;color:var(--suave)}
+.heroi .letrinha b{color:var(--tinta);font-weight:600}
 
-  .onda{display:block; width:100%; height:auto; margin-top:-1px}
+/* o fecho, desenhado em SVG e preenchido por script */
+.palco-fecho{display:flex;justify-content:center}
+#fecho-heroi{width:100%;max-width:300px;height:auto;display:block}
 
-  /* ---------- faixa clara ---------- */
-  .faixa{padding:clamp(3rem,7vw,5rem) 0}
-  .titulo{font-family:'Outfit',sans-serif; font-weight:700; letter-spacing:-.02em;
-    font-size:clamp(1.5rem,3.4vw,2.1rem); margin-bottom:.6rem}
-  .intro{color:var(--suave); max-width:54ch; margin-bottom:2.2rem}
-  .grelha{display:grid; gap:1rem; grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
-  .cartao{background:var(--branco); border:1px solid var(--linha); border-radius:14px; padding:1.4rem}
-  .cartao h3{font-family:'Outfit',sans-serif; font-weight:700; font-size:1.05rem; margin-bottom:.4rem}
-  .cartao p{color:var(--suave); font-size:.94rem}
-  .icone{width:38px;height:38px;border-radius:10px;background:var(--lima-suave);
-    display:grid;place-items:center;margin-bottom:.85rem}
-  .icone svg{width:20px;height:20px;stroke:var(--floresta);fill:none;stroke-width:1.9;
-    stroke-linecap:round;stroke-linejoin:round}
+/* ============================================================
+   O QUE CABE — a peça interactiva que decide a compra
 
-  /* ---------- pagamento ---------- */
-  .pag{background:var(--lima-suave); border-top:1px solid var(--linha); border-bottom:1px solid var(--linha)}
-  .pag .env{padding:clamp(2.2rem,5vw,3.2rem) 0; display:flex; flex-wrap:wrap;
-    align-items:center; gap:1.4rem; justify-content:space-between}
-  .meios{display:flex; flex-wrap:wrap; gap:.55rem}
-  .meio{background:var(--branco); border:1px solid var(--linha); border-radius:9px;
-    padding:.5rem .95rem; font-weight:600; font-size:.9rem; color:var(--floresta)}
+   Quem está a escolher um plano não pensa em gigabytes: pensa
+   em "chega para as fotografias da obra?". Isto traduz.
+   ============================================================ */
+.cabe{padding:40px 0 62px}
+.painel{
+  background:var(--branco);border:1px solid var(--linha);border-radius:20px;
+  padding:28px;box-shadow:0 20px 46px -34px rgba(18,40,26,.5);
+}
+.painel h2{font-size:clamp(22px,3vw,30px);margin-bottom:6px}
+.painel .conta{color:var(--suave);margin:0 0 24px;font-size:16px;max-width:52ch}
 
-  /* ---------- rodapé ---------- */
-  footer{background:var(--verde); color:#A9C6B2; padding:2.6rem 0 2rem; font-size:.9rem}
-  footer .env{display:flex; flex-wrap:wrap; gap:1.2rem; justify-content:space-between; align-items:center}
-  footer a{color:#CFE3D4; text-decoration:none}
-  footer a:hover{color:var(--lima)}
-  .contactos{display:flex; flex-wrap:wrap; gap:1.2rem}
-  :focus-visible{outline:3px solid var(--lima); outline-offset:3px; border-radius:8px}
+.escolha-plano{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:26px}
+.escolha-plano button{
+  border:1px solid var(--linha);background:var(--fundo);border-radius:11px;
+  padding:9px 15px;cursor:pointer;font:inherit;font-size:14.5px;font-weight:500;
+  color:var(--tinta);min-height:44px;display:flex;flex-direction:column;align-items:flex-start;
+  line-height:1.25;gap:1px;
+}
+.escolha-plano button b{font-family:Outfit,'Public Sans',sans-serif;font-weight:600;font-size:15px}
+.escolha-plano button small{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--suave)}
+.escolha-plano button:hover{border-color:var(--lima)}
+.escolha-plano button.aqui{background:var(--verde);border-color:var(--verde);color:#fff}
+.escolha-plano button.aqui small{color:#A8C9A8}
+.escolha-plano button:focus-visible{outline:2px solid var(--lima);outline-offset:2px}
+
+.contas{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+.conta-item{
+  background:var(--fundo);border:1px solid var(--linha);border-radius:14px;padding:16px 14px;
+  text-align:center;
+}
+.conta-item svg{width:22px;height:22px;color:var(--floresta);margin-bottom:7px}
+.conta-item .n{
+  font-family:Outfit,'Public Sans',sans-serif;font-weight:800;font-size:27px;line-height:1.05;
+  color:var(--tinta);font-variant-numeric:tabular-nums;
+}
+.conta-item .q{font-size:12.5px;color:var(--suave);margin-top:3px;line-height:1.35}
+
+.medidor-linha{display:flex;align-items:center;gap:13px;flex-wrap:wrap}
+.medidor-linha .preco{
+  font-family:Outfit,'Public Sans',sans-serif;font-weight:800;font-size:26px;
+  color:var(--verde);white-space:nowrap;
+}
+.medidor-linha .preco small{font-size:14px;color:var(--suave);font-weight:500}
+.medidor-linha .btn{margin-left:auto}
+.nota-conta{font-size:12.5px;color:var(--suave);margin-top:16px;line-height:1.5}
+
+/* ============================================================
+   O QUE FAZ — linhas densas, não mosaicos a flutuar
+   ============================================================ */
+.faz{padding:16px 0 62px}
+.faz h2{font-size:clamp(24px,3.4vw,34px);margin-bottom:8px}
+.faz > .dentro > p{color:var(--suave);max-width:54ch;margin:0 0 28px;font-size:17px}
+.linhas{border:1px solid var(--linha);border-radius:18px;overflow:hidden;background:var(--branco)}
+.linhas > div{
+  display:grid;grid-template-columns:48px 190px 1fr;gap:20px;align-items:start;
+  padding:21px 24px;border-bottom:1px solid var(--linha);
+}
+.linhas > div:last-child{border-bottom:none}
+.linhas .sinal{
+  width:42px;height:42px;border-radius:12px;background:var(--lima-suave);
+  display:grid;place-items:center;
+}
+.linhas .sinal svg{width:20px;height:20px;color:var(--verde)}
+.linhas b{font-family:Outfit,'Public Sans',sans-serif;font-size:17px;font-weight:600;
+  letter-spacing:-.015em}
+.linhas p{margin:0;color:var(--suave);font-size:15.5px;max-width:58ch}
+
+/* ============================================================
+   PARTILHA COM RÉDEA
+   ============================================================ */
+.redea{padding:0 0 62px}
+.caixa-redea{
+  background:var(--noite);color:#fff;border-radius:20px;padding:34px;
+  display:grid;grid-template-columns:1fr 340px;gap:34px;align-items:center;
+}
+.caixa-redea h2{color:#fff;font-size:clamp(23px,3.2vw,31px);margin-bottom:12px}
+.caixa-redea p{color:#9FBF9F;margin:0 0 18px;font-size:16.5px;max-width:46ch}
+.caixa-redea .btn{background:var(--lima);color:var(--noite)}
+.caixa-redea .btn:hover{background:var(--lima-escuro)}
+
+.cartao-link{
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);
+  border-radius:14px;padding:17px;
+}
+.cartao-link .url{
+  font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--lima);
+  word-break:break-all;margin-bottom:14px;
+}
+.cartao-link ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.cartao-link li{display:flex;align-items:center;gap:10px;font-size:14px;color:#D4E6D1}
+.cartao-link li svg{width:16px;height:16px;color:var(--lima);flex:none}
+.cartao-link li span{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:12.5px;
+  color:#9FBF9F}
+
+/* ============================================================
+   FIM
+   ============================================================ */
+.fim{padding:0 0 70px}
+.caixa-fim{
+  background:var(--branco);border:1px solid var(--linha);border-radius:20px;
+  padding:40px 32px;text-align:center;
+}
+.caixa-fim h2{font-size:clamp(24px,3.4vw,34px);margin-bottom:10px}
+.caixa-fim p{color:var(--suave);max-width:44ch;margin:0 auto 24px;font-size:17px}
+.caixa-fim .accoes{display:flex;gap:11px;justify-content:center;flex-wrap:wrap}
+
+footer{border-top:1px solid var(--linha);padding:28px 0 calc(32px + var(--baixo));
+  color:var(--suave);font-size:14.5px;background:var(--branco)}
+footer .dentro{display:flex;gap:20px;flex-wrap:wrap;align-items:center}
+footer a{color:var(--suave);text-decoration:none}
+footer a:hover{color:var(--tinta)}
+footer .fim-l{margin-left:auto;display:flex;gap:18px;flex-wrap:wrap}
+
+@media (max-width:860px){
+  .heroi{padding-top:36px}
+  .heroi .grelha{grid-template-columns:1fr;gap:22px}
+  /* O fecho desce para depois do texto. Em cima, ocupava meio
+     ecrã de telemóvel e atirava a proposta para baixo da dobra
+     — a primeira coisa que se vê tem de ser o que se vende. */
+  #fecho-heroi{max-width:150px}
+  .contas{grid-template-columns:repeat(2,1fr)}
+  .linhas > div{grid-template-columns:40px 1fr;gap:14px;padding:17px 16px}
+  .linhas > div p{grid-column:2}
+  .caixa-redea{grid-template-columns:1fr;padding:26px}
+  .painel{padding:20px}
+  .medidor-linha .btn{margin-left:0;width:100%}
+  .topo nav a.so-grande{display:none}
+}
 </style>
 </head>
 <body>
 
 <header class="topo">
-  <div class="env">
-    <a class="marca" href="/">Bag<span>Security</span></a>
-    <nav>
-      <a class="lig" href="#porque">Porquê</a>
-      <a class="lig" href="/programadores">Programadores</a>
-      <a class="btn btn-linha" href="/login.html">Entrar</a>
-    </nav>
-  </div>
+  <a class="marca" href="/">
+    <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M7 11a9 9 0 0 1 18 0v3H7z" fill="none" stroke="#14582A" stroke-width="2.6"/>
+      <rect x="4" y="13" width="24" height="16" rx="3" fill="#7AC423"/>
+      <rect x="14.6" y="13" width="2.8" height="16" fill="#14582A"/>
+    </svg>
+    Bag Security
+  </a>
+  <nav>
+    <a href="#cabe" class="so-grande">Planos</a>
+    <a href="/programadores" class="so-grande">Programadores</a>
+    <a href="/login.html">Entrar</a>
+    <a href="/login.html" class="forte">Criar conta</a>
+  </nav>
 </header>
 
 <section class="heroi">
-  <div class="env">
+  <div class="dentro grelha">
     <div>
-      <span class="selo"><i></i> Feito em Moçambique</span>
-      <h1>Segurança primeiro,<br><em>hospedagem depois.</em></h1>
-      <p class="sub">
-        Guarde os seus documentos, fotografias e vídeos num sítio que é seu.
-        Partilhe por link com prazo e password, envie a quem precisa, e pague
-        como já paga tudo o resto.
-      </p>
+      <span class="selo-mz">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+          <path d="M20 6L9 17l-5-5"/></svg>
+        Empresa moçambicana, suporte em português
+      </span>
+      <h1>Os seus ficheiros, <em>pagos em meticais</em>.</h1>
+      <p class="conta">Documentos, fotografias e vídeos guardados e partilhados a
+      partir do telemóvel. Sem cartão internacional, sem conta em dólares, sem voltas.</p>
       <div class="accoes">
-        <a class="btn btn-lima" href="/login.html">Criar conta</a>
-        <a class="btn btn-linha" href="/login.html">Já tenho conta</a>
+        <a class="btn lima" href="/login.html">Começar com 500 MB grátis</a>
+        <a class="btn linha" href="#cabe">Ver o que cabe</a>
       </div>
-      <div class="tranquilo">
-        <span><b>2 GB</b> grátis para começar</span>
-        <span><b>Sem cartão</b> para experimentar</span>
-      </div>
+      <p class="letrinha"><b>Sem cartão para experimentar.</b> Instala-se no telemóvel
+      como uma aplicação.</p>
     </div>
 
-    <div>
-      <!-- O fecho de correr: a marca da casa. Fechar é guardar. -->
-      <svg class="fecho" viewBox="0 0 260 300" role="img" aria-label="Um fecho de correr fechado">
+    <div class="palco-fecho">
+      <svg id="fecho-heroi" viewBox="0 0 200 320" role="img"
+           aria-label="Um fecho de correr que se fecha à medida que a página desce">
         <defs>
-          <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#9FDC4A"/><stop offset="1" stop-color="#5E9E16"/>
+          <linearGradient id="bolsa" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#1E6B33"/>
+            <stop offset="1" stop-color="#08240F"/>
           </linearGradient>
         </defs>
-        <!-- tecido -->
-        <rect x="14"  y="10" width="96" height="280" rx="14" fill="#0E4220"/>
-        <rect x="150" y="10" width="96" height="280" rx="14" fill="#0E4220"/>
-        <!-- dentes, encaixados em cima do cursor e abertos em baixo -->
-        <g id="dentes"></g>
-        <!-- cursor -->
-        <g transform="translate(130,196)">
-          <rect x="-26" y="-22" width="52" height="54" rx="12" fill="url(#metal)"/>
-          <rect x="-15" y="-11" width="30" height="20" rx="6" fill="#0E4220" opacity=".55"/>
-          <path d="M0 32 q0 26 -17 34 q17 6 17 22 q0 -16 17 -22 q-17 -8 -17 -34 z" fill="url(#metal)"/>
+        <rect x="14" y="22" width="172" height="280" rx="22" fill="url(#bolsa)"/>
+        <g id="dentes-fecho"></g>
+        <rect id="trilho-fecho" x="96" y="22" width="8" height="280" rx="4"
+              fill="#08240F" opacity=".55"/>
+        <g id="puxador-fecho">
+          <rect x="86" y="0" width="28" height="22" rx="7" fill="#7AC423"/>
+          <rect x="96" y="18" width="8" height="16" rx="4" fill="#66A81A"/>
         </g>
       </svg>
     </div>
   </div>
-
-  <svg class="onda" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true">
-    <path d="M0,90 C360,10 1080,10 1440,90 L1440,90 L0,90 Z" fill="#F4F8F1"/>
-  </svg>
 </section>
 
-<section class="faixa" id="porque">
-  <div class="env">
-    <h2 class="titulo">O que o Bag Security faz</h2>
-    <p class="intro">
-      Não é só um sítio onde se largam ficheiros. É onde eles ficam
-      arrumados, acessíveis de qualquer telemóvel, e só de quem você deixar.
-    </p>
+<!-- ============ o que cabe ============ -->
+<section class="cabe" id="cabe">
+  <div class="dentro">
+    <div class="painel">
+      <h2>O que é que cabe lá dentro?</h2>
+      <p class="conta">Gigabytes não dizem nada a ninguém. Escolha um plano e veja o que
+      isso é, em coisas que conhece.</p>
 
-    <div class="grelha">
-      <article class="cartao">
-        <div class="icone"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg></div>
-        <h3>Tudo o que envia</h3>
-        <p>Documentos, fotografias, música e vídeo. Os vídeos ficam prontos a ver sem descarregar.</p>
-      </article>
+      <div class="escolha-plano" id="escolha" role="group" aria-label="Escolher plano"></div>
 
-      <article class="cartao">
-        <div class="icone"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 007 0l3-3a5 5 0 00-7-7l-1 1"/><path d="M14 11a5 5 0 00-7 0l-3 3a5 5 0 007 7l1-1"/></svg></div>
-        <h3>Partilha com rédea</h3>
-        <p>Um link com prazo, password e limite de descargas. Quando acaba, acaba — mesmo para quem já o tinha.</p>
-      </article>
+      <div class="contas" id="contas"></div>
 
-      <article class="cartao">
-        <div class="icone"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M9 15h6M9 11h3"/></svg></div>
-        <h3>Edite sem descarregar</h3>
-        <p>Abra e altere documentos, folhas de cálculo e apresentações dentro do browser.</p>
-      </article>
+      <div class="medidor-linha">
+        <div class="preco" id="preco"></div>
+        <a class="btn escuro" href="/login.html" id="b-plano">Começar</a>
+      </div>
 
-      <article class="cartao">
-        <div class="icone"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></div>
-        <h3>Só de quem deixar</h3>
-        <p>Cada ficheiro tem um endereço que expira sozinho. Nada fica aberto ao acaso.</p>
-      </article>
+      <p class="nota-conta">Contas por alto, com tamanhos comuns: fotografia de
+      telemóvel 3,5 MB · música 5 MB · documento 300 KB · minuto de vídeo em alta
+      definição 70 MB. Os seus ficheiros podem ser maiores ou mais pequenos.</p>
     </div>
   </div>
 </section>
 
-<section class="pag">
-  <div class="env">
-    <div>
-      <h2 class="titulo" style="margin-bottom:.3rem">Pague como já paga</h2>
-      <p style="color:var(--suave);margin:0">Sem conta bancária estrangeira, sem voltas.</p>
+<!-- ============ o que faz ============ -->
+<section class="faz">
+  <div class="dentro">
+    <h2>O que o Bag Security faz</h2>
+    <p>Não é só um sítio onde se largam ficheiros. É onde eles ficam arrumados,
+    acessíveis de qualquer telemóvel, e só de quem você deixar.</p>
+
+    <div class="linhas">
+      <div>
+        <div class="sinal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg></div>
+        <b>Envia e não perde</b>
+        <p>Se a rede cair a meio, o envio retoma de onde ficou em vez de recomeçar.
+        Os vídeos continuam sozinhos; os ficheiros voltam a seguir com um toque.</p>
+      </div>
+      <div>
+        <div class="sinal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M23 7l-7 5 7 5V7zM1 5h15v14H1z"/></svg></div>
+        <b>Vídeo pronto a ver</b>
+        <p>Um vídeo enviado fica pronto a ver no browser, sem descarregar e sem travar
+        em ligação fraca. Música também, com leitor e listas.</p>
+      </div>
+      <div>
+        <div class="sinal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v14"/></svg></div>
+        <b>Partilha com rédea</b>
+        <p>Um link com prazo, password e limite de descargas. Quando acaba, acaba —
+        mesmo para quem já o tinha aberto antes.</p>
+      </div>
+      <div>
+        <div class="sinal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg></div>
+        <b>Encontra o que procura</b>
+        <p>Pesquisa em toda a conta, não só na pasta onde está. Pastas, lixeira com
+        reposição, e selecção de vários de uma vez.</p>
+      </div>
+      <div>
+        <div class="sinal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 18h.01"/></svg></div>
+        <b>Vive no telemóvel</b>
+        <p>Instala-se no ecrã inicial como uma aplicação. A partir daí, partilhar uma
+        foto para cá é escolher o Bag Security no menu de partilha do telefone.</p>
+      </div>
+      <div>
+        <div class="sinal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></div>
+        <b>Pague como já paga</b>
+        <p>Carteira móvel ou cartão, em meticais. Sem conta bancária estrangeira e sem
+        cartão internacional.</p>
+      </div>
     </div>
-    <div class="meios">
-      <span class="meio">Carteira móvel</span>
-      <span class="meio">Visa</span>
-      <span class="meio">Mastercard</span>
+  </div>
+</section>
+
+<!-- ============ partilha com rédea ============ -->
+<section class="redea">
+  <div class="dentro">
+    <div class="caixa-redea">
+      <div>
+        <h2>Partilhar não é perder o controlo.</h2>
+        <p>Quando se manda um ficheiro por outras vias, ele deixa de ser seu: fica no
+        telefone de quem recebeu, e no de quem ele reenviar. Aqui o link é seu até ao
+        fim — e quando lhe fecha a porta, fecha mesmo, inclusive a quem já lá tinha
+        entrado.</p>
+        <a class="btn" href="/login.html">Experimentar</a>
+      </div>
+      <div class="cartao-link">
+        <div class="url">bag-security.com/partilha?t=8f3a…</div>
+        <ul>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            Expira em <span>7 dias</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            Password <span>pedida</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+            Descargas <span>3 de 20</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 6L6 18M6 6l12 12"/></svg>
+            Revogar <span>a qualquer hora</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ fim ============ -->
+<section class="fim">
+  <div class="dentro">
+    <div class="caixa-fim">
+      <h2>Comece com 500 MB, sem cartão.</h2>
+      <p>Chega para experimentar a sério. Se precisar de mais, os planos estão ali em
+      cima e pagam-se pelo telemóvel.</p>
+      <div class="accoes">
+        <a class="btn lima" href="/login.html">Criar conta</a>
+        <a class="btn linha" href="/login.html">Já tenho conta</a>
+      </div>
     </div>
   </div>
 </section>
 
 <footer>
-  <div class="env">
-    <div>
-      <a class="marca" href="/" style="font-size:1rem">Bag<span>Security</span></a>
-      <p style="margin-top:.4rem">DJ Design Creator Su Lda · Moçambique</p>
-    </div>
-    <div class="contactos">
-      <a href="mailto:geral@bag-security.com">geral@bag-security.com</a>
-      <a href="tel:+258851711177">+258 85 17 111 77</a>
+  <div class="dentro">
+    <span>Bag Security · DJ Design Creator Su Lda · Moçambique</span>
+    <div class="fim-l">
       <a href="/programadores">Programadores</a>
       <a href="/docs">API</a>
-      <a href="/login.html">Entrar</a>
+      <a href="mailto:geral@bag-security.com">geral@bag-security.com</a>
+      <a href="tel:+258851711177">+258 85 17 111 77</a>
     </div>
   </div>
 </footer>
 
 <script>
-/* Os dentes do fecho. Desenhados aqui para não repetir 40 vezes
-   o mesmo <rect> à mão no documento. Acima do cursor estão
-   encaixados ao meio; abaixo, afastados para cada lado. */
 (function () {
-  var alvo = document.getElementById('dentes');
-  if (!alvo) return;
-  var ns = 'http://www.w3.org/2000/svg';
-  var cursor = 196, passo = 20;
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var pouparMovimento = window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ==========================================================
+     O FECHO
+
+     O fecho de correr é a marca, e dentro da aplicação já é o
+     medidor de espaço. Aqui é ele que apresenta a ideia: a
+     bolsa fecha-se à medida que se desce a página. Os dentes
+     acima do puxador entrelaçam-se; abaixo, ficam abertos.
+     ========================================================== */
+  var ALTO = 22, BAIXO = 302, PASSO = 13;
 
   function dente(x, y, largura) {
-    var d = document.createElementNS(ns, 'rect');
-    d.setAttribute('x', x);
-    d.setAttribute('y', y);
-    d.setAttribute('width', largura);
-    d.setAttribute('height', 11);
-    d.setAttribute('rx', 5);
-    d.setAttribute('fill', 'url(#metal)');
-    d.setAttribute('class', 'dente');
-    d.style.animationDelay = (y * 1.6) + 'ms';
-    alvo.appendChild(d);
-    return d;
+    var e = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    e.setAttribute('x', x); e.setAttribute('y', y);
+    e.setAttribute('width', largura); e.setAttribute('height', 7);
+    e.setAttribute('rx', 3.5); e.setAttribute('fill', '#7AC423');
+    return e;
   }
 
-  var linha = 0;
-  for (var y = 24; y < 290; y += passo) {
-    if (y < cursor - 14) {
-      /* Fechado: um dente por linha, atravessando o meio e
-         alternando de que lado nasce. E o engate que se ve num
-         fecho fechado — duas colunas lado a lado liam-se como
-         dois fechos abertos encostados. */
-      dente(linha % 2 ? 94 : 86, y, 80);
-    } else {
-      /* Aberto: cada lado recolhido ao seu tecido. */
-      dente(56, y, 46);
-      dente(158, y, 46);
+  function desenharFecho(fraccao) {
+    var g = $('dentes-fecho');
+    if (!g) return;
+    var cursor = ALTO + (BAIXO - ALTO) * fraccao;
+    var pedacos = document.createDocumentFragment();
+    var linha = 0;
+
+    for (var y = ALTO; y < BAIXO - 7; y += PASSO, linha++) {
+      if (y < cursor - 14) {
+        /* Fechado: um dente atravessa o meio, e a origem
+           alterna de lado — é isso que lê como entrelaçado. */
+        pedacos.appendChild(dente(linha % 2 ? 94 : 86, y, 22));
+      } else {
+        pedacos.appendChild(dente(64, y, 28));
+        pedacos.appendChild(dente(108, y, 28));
+      }
     }
-    linha++;
+    g.textContent = '';
+    g.appendChild(pedacos);
+    $('puxador-fecho').setAttribute('transform', 'translate(0,' + (cursor - ALTO) + ')');
   }
+
+  var fecho = $('fecho-heroi');
+  if (fecho) {
+    if (pouparMovimento) {
+      desenharFecho(0.68);
+    } else {
+      var pedido = null;
+      var moverFecho = function () {
+        if (pedido) return;
+        pedido = requestAnimationFrame(function () {
+          pedido = null;
+          var caixa = fecho.getBoundingClientRect();
+          /* De 0 quando o fecho entra em baixo, a 1 quando sai
+             por cima. Preso entre 0,05 e 0,95 para nunca ficar
+             nem completamente aberto nem fechado de todo. */
+          var bruta = 1 - (caixa.top + caixa.height) / (window.innerHeight + caixa.height);
+          desenharFecho(Math.max(0.05, Math.min(0.95, bruta * 1.4)));
+        });
+      };
+      moverFecho();
+      window.addEventListener('scroll', moverFecho, { passive: true });
+      window.addEventListener('resize', moverFecho, { passive: true });
+    }
+  }
+
+  /* ==========================================================
+     O QUE CABE
+
+     Quem escolhe um plano não pensa em gigabytes: pensa se
+     chega para as fotografias da obra ou para os vídeos do
+     casamento. Isto traduz de uma coisa para a outra.
+     ========================================================== */
+  var MB = 1024 * 1024;
+  var TAMANHOS = {
+    fotos:      3.5 * MB,
+    musicas:    5   * MB,
+    documentos: 0.3 * MB,
+    video:      70  * MB      /* por minuto, alta definição */
+  };
+
+  var PLANOS = [
+    { nome: 'Grátis',       bytes: 500  * MB,         preco: 0 },
+    { nome: 'Pessoal',      bytes: 10   * 1024 * MB,  preco: 100 },
+    { nome: 'Starter',      bytes: 50   * 1024 * MB,  preco: 350 },
+    { nome: 'Profissional', bytes: 250  * 1024 * MB,  preco: 1200 },
+    { nome: 'Negócio',      bytes: 1024 * 1024 * MB,  preco: 3500 }
+  ];
+
+  function rotulo(b) {
+    if (b >= 1024 * 1024 * MB) return (b / (1024 * 1024 * MB)) + ' TB';
+    if (b >= 1024 * MB) return Math.round(b / (1024 * MB)) + ' GB';
+    return Math.round(b / MB) + ' MB';
+  }
+
+  /* Números grandes com redondo honesto: 14 283 fotografias é
+     uma precisão que ninguém quer nem acredita. */
+  function curto(n) {
+    if (n >= 1000000) return Math.round(n / 100000) / 10 + ' M';
+    if (n >= 10000)   return Math.round(n / 1000) + ' mil';
+    if (n >= 1000)    return (Math.round(n / 100) / 10 + '').replace('.', ',') + ' mil';
+    return String(Math.round(n));
+  }
+
+  function tempoVideo(minutos) {
+    if (minutos < 60) return { n: String(Math.round(minutos)), q: 'minutos de vídeo' };
+    var horas = minutos / 60;
+    if (horas < 100) return { n: String(Math.round(horas)), q: 'horas de vídeo' };
+    return { n: curto(horas), q: 'horas de vídeo' };
+  }
+
+  var ICONES = {
+    fotos: '<path d="M3 7h3l2-3h8l2 3h3v13H3z"/><circle cx="12" cy="13" r="4"/>',
+    musicas: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+    documentos: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
+    video: '<path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/>'
+  };
+
+  var escolhido = 2;   /* o Starter: é o que faz sentido a mais gente */
+
+  function pintarPlanos() {
+    $('escolha').innerHTML = PLANOS.map(function (p, i) {
+      return '<button type="button" data-plano="' + i + '" ' +
+        'aria-pressed="' + (i === escolhido ? 'true' : 'false') + '" ' +
+        'class="' + (i === escolhido ? 'aqui' : '') + '">' +
+        '<b>' + p.nome + '</b><small>' + rotulo(p.bytes) + '</small></button>';
+    }).join('');
+  }
+
+  function pintarContas() {
+    var p = PLANOS[escolhido];
+    var v = tempoVideo(p.bytes / TAMANHOS.video);
+
+    var itens = [
+      { k: 'fotos',      n: curto(p.bytes / TAMANHOS.fotos),      q: 'fotografias' },
+      { k: 'video',      n: v.n,                                   q: v.q },
+      { k: 'musicas',    n: curto(p.bytes / TAMANHOS.musicas),    q: 'músicas' },
+      { k: 'documentos', n: curto(p.bytes / TAMANHOS.documentos), q: 'documentos' }
+    ];
+
+    $('contas').innerHTML = itens.map(function (x) {
+      return '<div class="conta-item">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ' +
+        'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        ICONES[x.k] + '</svg>' +
+        '<div class="n">' + x.n + '</div><div class="q">' + x.q + '</div></div>';
+    }).join('');
+
+    $('preco').innerHTML = p.preco
+      ? p.preco.toLocaleString('pt-PT') + ' MT <small>/ mês</small>'
+      : 'Grátis <small>· sem cartão</small>';
+    $('b-plano').textContent = p.preco ? ('Começar com ' + p.nome) : 'Criar conta grátis';
+  }
+
+  $('escolha').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-plano]');
+    if (!b) return;
+    escolhido = Number(b.getAttribute('data-plano'));
+    pintarPlanos();
+    pintarContas();
+  });
+
+  pintarPlanos();
+  pintarContas();
 })();
 </script>
-
 </body>
 </html>
