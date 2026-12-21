@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Armazenamento para a sua aplicação · Bag Security</title>
+<meta name="description" content="Guarde ficheiros e vídeos a partir do seu código, com armazenamento, CDN e transcodificação incluídos. Pago em meticais, sem cartão internacional e sem factura surpresa.">
+<link rel="canonical" href="https://bag-security.com/programadores">
+<meta property="og:title" content="Armazenamento para a sua aplicação · Bag Security">
+<meta property="og:description" content="Armazenamento, CDN e vídeo a partir do seu código. Em meticais, sem cartão internacional.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --noite:#071D0C;
+  --fundo:#0A2A12;
+  --painel:#0F3A1B;
+  --linha:#1B5329;
+  --lima:#7AC423;
+  --lima-claro:#9BDA4B;
+  --tinta:#E8F3E3;
+  --suave:#8BA98E;
+  --ambar:#F0A92E;
+  --vermelho:#E8705C;
+  --alto:env(safe-area-inset-top,0px);
+  --baixo:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--noite);color:var(--tinta);
+  font-family:'Public Sans',system-ui,sans-serif;font-size:16px;line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--lima-claro);text-decoration:none}
+a:hover{text-decoration:underline}
+code,pre,.mono{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:Outfit,'Public Sans',sans-serif;margin:0;letter-spacing:-.03em;color:#fff}
+.dentro{max-width:1080px;margin:0 auto;padding:0 22px}
+
+/* ---------- topo ---------- */
+.topo{
+  position:sticky;top:0;z-index:40;background:rgba(7,29,12,.93);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--linha);
+  padding:calc(11px + var(--alto)) 22px 11px;display:flex;align-items:center;gap:12px;
+}
+.topo .marca{display:flex;align-items:center;gap:9px;font-family:Outfit,'Public Sans',sans-serif;
+  font-weight:800;font-size:16.5px;color:#fff;letter-spacing:-.02em}
+.topo .marca span{color:var(--lima);font-weight:500;font-family:'JetBrains Mono',monospace;font-size:13px}
+.topo .fim{margin-left:auto;display:flex;gap:10px;align-items:center}
+.topo .fim a{font-size:14.5px;color:var(--suave)}
+.topo .fim a:hover{color:#fff;text-decoration:none}
+.topo .fim a.forte{
+  background:var(--lima);color:#071D0C;border-radius:9px;padding:8px 15px;
+  font-family:Outfit,'Public Sans',sans-serif;font-weight:600;font-size:14.5px;
+}
+.topo .fim a.forte:hover{background:var(--lima-claro);color:#071D0C}
+
+/* ---------- entrada ---------- */
+.entrada{padding:72px 0 58px}
+.entrada h1{font-size:clamp(33px,5.4vw,54px);line-height:1.06;max-width:21ch;text-wrap:balance}
+.entrada h1 em{font-style:normal;color:var(--lima)}
+.entrada .conta{
+  margin:22px 0 30px;font-size:19px;color:var(--suave);max-width:50ch;line-height:1.55;
+}
+.entrada .botoes{display:flex;gap:11px;flex-wrap:wrap;margin-bottom:46px}
+.btn{
+  display:inline-flex;align-items:center;gap:8px;border-radius:11px;padding:13px 21px;
+  font-family:Outfit,'Public Sans',sans-serif;font-weight:600;font-size:16px;min-height:50px;
+}
+.btn.cheio{background:var(--lima);color:#071D0C}
+.btn.cheio:hover{background:var(--lima-claro);color:#071D0C;text-decoration:none}
+.btn.vazio{border:1px solid var(--linha);color:var(--tinta);background:var(--painel)}
+.btn.vazio:hover{border-color:var(--lima);text-decoration:none}
+
+.demo{
+  background:var(--fundo);border:1px solid var(--linha);border-radius:14px;
+  overflow:hidden;max-width:660px;
+}
+.demo .barra{
+  display:flex;align-items:center;gap:7px;padding:10px 14px;border-bottom:1px solid var(--linha);
+  font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--suave);
+}
+.demo .barra i{width:9px;height:9px;border-radius:50%;background:var(--linha);display:block}
+.demo pre{margin:0;padding:17px;overflow-x:auto;font-size:13px;line-height:1.75}
+.demo .saida{color:var(--lima)}
+.demo .nota{color:var(--suave)}
+
+/* ---------- a ideia ---------- */
+.ideia{border-top:1px solid var(--linha);padding:62px 0}
+.ideia h2{font-size:clamp(25px,3.6vw,34px);max-width:18ch;margin-bottom:16px}
+.ideia p{color:var(--suave);max-width:58ch;margin:0 0 30px;font-size:17px}
+
+.balanca{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:760px}
+.prato{border:1px solid var(--linha);border-radius:14px;padding:20px;background:var(--fundo)}
+.prato.nosso{border-color:var(--lima);background:rgba(122,196,35,.06)}
+.prato h3{font-size:15px;margin-bottom:14px;font-weight:600;letter-spacing:0}
+.prato .valor{
+  font-family:'JetBrains Mono',monospace;font-size:30px;font-weight:700;line-height:1.1;
+  margin-bottom:5px;
+}
+.prato.outros .valor{color:var(--vermelho)}
+.prato.nosso .valor{color:var(--lima)}
+.prato .sob{font-size:13.5px;color:var(--suave);line-height:1.5}
+
+/* ---------- o que leva ---------- */
+.leva{border-top:1px solid var(--linha);padding:62px 0}
+.leva h2{font-size:clamp(25px,3.6vw,34px);margin-bottom:34px}
+.lista-leva{display:grid;gap:0;border:1px solid var(--linha);border-radius:14px;overflow:hidden}
+.lista-leva > div{
+  display:grid;grid-template-columns:150px 1fr;gap:22px;
+  padding:19px 22px;border-bottom:1px solid var(--linha);background:var(--fundo);
+}
+.lista-leva > div:last-child{border-bottom:none}
+.lista-leva b{font-family:Outfit,'Public Sans',sans-serif;font-size:16px;color:#fff;font-weight:600}
+.lista-leva p{margin:0;color:var(--suave);font-size:15px;max-width:60ch}
+
+/* ---------- precos ---------- */
+.precos{border-top:1px solid var(--linha);padding:62px 0}
+.precos h2{font-size:clamp(25px,3.6vw,34px);margin-bottom:12px}
+.precos > .dentro > p{color:var(--suave);max-width:56ch;margin:0 0 30px;font-size:17px}
+.grelha-precos{overflow-x:auto;border:1px solid var(--linha);border-radius:14px}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:15px}
+th,td{text-align:left;padding:14px 20px;border-bottom:1px solid var(--linha)}
+th{font-family:Outfit,'Public Sans',sans-serif;font-size:13px;font-weight:600;color:var(--suave);
+  background:var(--painel);letter-spacing:.02em}
+tr:last-child td{border-bottom:none}
+td.plano{font-family:Outfit,'Public Sans',sans-serif;font-weight:600;color:#fff}
+td.mono{font-family:'JetBrains Mono',monospace;color:var(--lima-claro)}
+td .porgb{color:var(--suave);font-size:13px}
+
+/* ---------- seguranca ---------- */
+.seguro{border-top:1px solid var(--linha);padding:62px 0}
+.seguro h2{font-size:clamp(25px,3.6vw,34px);margin-bottom:12px}
+.seguro > .dentro > p{color:var(--suave);max-width:58ch;margin:0 0 28px;font-size:17px}
+.seguro ul{list-style:none;margin:0;padding:0;max-width:760px}
+.seguro li{
+  padding:15px 0 15px 32px;border-bottom:1px solid var(--linha);position:relative;
+  color:var(--suave);font-size:15.5px;
+}
+.seguro li:last-child{border-bottom:none}
+.seguro li::before{
+  content:'';position:absolute;left:4px;top:23px;width:11px;height:2px;
+  background:var(--lima);border-radius:1px;
+}
+.seguro li b{color:#fff;font-weight:600}
+
+/* ---------- comecar ---------- */
+.comecar{border-top:1px solid var(--linha);padding:62px 0 86px}
+.comecar h2{font-size:clamp(25px,3.6vw,34px);margin-bottom:30px}
+.passos{display:grid;gap:14px;max-width:700px;margin-bottom:34px}
+.passo{display:grid;grid-template-columns:34px 1fr;gap:16px;align-items:start}
+.passo .n{
+  width:30px;height:30px;border-radius:50%;border:1px solid var(--lima);color:var(--lima);
+  display:grid;place-items:center;font-family:'JetBrains Mono',monospace;font-size:13px;
+  font-weight:700;margin-top:2px;
+}
+.passo b{display:block;font-family:Outfit,'Public Sans',sans-serif;font-size:17px;color:#fff;
+  font-weight:600;margin-bottom:3px}
+.passo p{margin:0;color:var(--suave);font-size:15px;max-width:56ch}
+
+/* ---------- rodape ---------- */
+footer{border-top:1px solid var(--linha);padding:30px 0 calc(34px + var(--baixo));
+  color:var(--suave);font-size:14px}
+footer .dentro{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+footer .fim{margin-left:auto;display:flex;gap:18px;flex-wrap:wrap}
+
+@media (max-width:760px){
+  .entrada{padding:46px 0 42px}
+  .balanca{grid-template-columns:1fr}
+  .lista-leva > div{grid-template-columns:1fr;gap:5px}
+  .topo .fim a.so-grande{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="topo">
+  <a class="marca" href="/">
+    <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M7 11a9 9 0 0 1 18 0v3H7z" fill="none" stroke="#7AC423" stroke-width="2.6"/>
+      <rect x="4" y="13" width="24" height="16" rx="3" fill="#7AC423"/>
+      <rect x="14.6" y="13" width="2.8" height="16" fill="#071D0C"/>
+    </svg>
+    Bag Security <span>/ api</span>
+  </a>
+  <div class="fim">
+    <a href="/docs" class="so-grande">Documentação</a>
+    <a href="/dashboard/#chaves" class="forte">Criar uma chave</a>
+  </div>
+</header>
+
+<section class="entrada">
+  <div class="dentro">
+    <h1>Armazenamento para a sua aplicação, <em>pago em meticais</em>.</h1>
+    <p class="conta">Ficheiros, vídeo e CDN a partir do seu código. Sem cartão
+    internacional, sem conta em dólares, e sem uma factura que cresce enquanto dorme.</p>
+
+    <div class="botoes">
+      <a class="btn cheio" href="/docs">Ler a documentação</a>
+      <a class="btn vazio" href="/dashboard/#chaves">Criar uma chave</a>
+    </div>
+
+    <div class="demo">
+      <div class="barra"><i></i><i></i><i></i> &nbsp;guardar.sh</div>
+<pre><code>$ curl -X POST $BASE/token \
+    -H "Authorization: Bearer $CHAVE" \
+    -d '{"nome":"contrato.pdf","bytes":84213}'
+
+<span class="saida">{ "ok": true, "caminho": "u/…/contrato.pdf" }</span>
+
+<span class="nota"># envia-se os bytes, regista-se, e está guardado.
+# Três chamadas. Sem SDK, sem consola, sem região para escolher.</span></code></pre>
+    </div>
+  </div>
+</section>
+
+<section class="ideia">
+  <div class="dentro">
+    <h2>A sua factura não pode crescer sozinha.</h2>
+    <p>Nas nuvens grandes, uma chave esquecida num repositório, um ciclo mal fechado
+    ou um ficheiro que viralizou transformam-se numa conta de centenas de dólares que
+    só descobre no fim do mês. Aqui isso não acontece — não por boa vontade, mas
+    porque é impossível: <b>a chave não pode passar do plano que comprou</b>. Quando o
+    espaço acaba, o envio é recusado. Nunca há nada a mais para cobrar.</p>
+
+    <div class="balanca">
+      <div class="prato outros">
+        <h3>Nuvem internacional</h3>
+        <div class="valor">?</div>
+        <p class="sob">Paga pelo que for usado. Um erro às três da manhã é um erro
+        que paga. Descobre no fim do mês, em dólares, com cartão que talvez não tenha.</p>
+      </div>
+      <div class="prato nosso">
+        <h3>Bag Security</h3>
+        <div class="valor">350 MT</div>
+        <p class="sob">Paga o plano. Se tentar passar dele, recebe um
+        <span class="mono">413</span> e nada é cobrado. O mesmo número todos os meses,
+        em meticais.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="leva">
+  <div class="dentro">
+    <h2>O que vem incluído</h2>
+    <div class="lista-leva">
+      <div>
+        <b>Armazenamento</b>
+        <p>Ficheiros de qualquer tipo, organizados em pastas, com lixeira e reposição.</p>
+      </div>
+      <div>
+        <b>CDN</b>
+        <p>Os endereços são servidos por rede de distribuição e vêm assinados, com
+        prazo de vinte minutos. Um endereço que escape não vale para sempre.</p>
+      </div>
+      <div>
+        <b>Vídeo</b>
+        <p>Transcodificação para vários formatos e entrega em HLS, para tocar mesmo em
+        ligação fraca. O envio é retomável: se a rede cair, continua de onde ficou.</p>
+      </div>
+      <div>
+        <b>Ligações públicas</b>
+        <p>Partilhe um ficheiro com prazo, password e limite de descargas, sem a outra
+        pessoa precisar de conta.</p>
+      </div>
+      <div>
+        <b>Sem SDK</b>
+        <p>Tudo são chamadas HTTP com JSON. Funciona de qualquer linguagem, incluindo
+        as que não têm biblioteca nossa — que são todas.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="precos">
+  <div class="dentro">
+    <h2>Planos</h2>
+    <p>A chave usa o plano da conta. Não há preço de API à parte, nem contagem
+    separada: o espaço é o mesmo, venha da aplicação ou do seu código.</p>
+    <div class="grelha-precos">
+      <table>
+        <thead>
+          <tr><th>Plano</th><th>Espaço</th><th>Por mês</th><th>Máx. por ficheiro</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="plano">Grátis</td><td class="mono">500 MB</td>
+              <td class="mono">0 MT</td><td class="mono">200 MB</td></tr>
+          <tr><td class="plano">Pessoal</td><td class="mono">10 GB</td>
+              <td class="mono">100 MT <span class="porgb">· 10,00/GB</span></td><td class="mono">1 GB</td></tr>
+          <tr><td class="plano">Starter</td><td class="mono">50 GB</td>
+              <td class="mono">350 MT <span class="porgb">· 7,00/GB</span></td><td class="mono">5 GB</td></tr>
+          <tr><td class="plano">Profissional</td><td class="mono">250 GB</td>
+              <td class="mono">1.200 MT <span class="porgb">· 4,80/GB</span></td><td class="mono">20 GB</td></tr>
+          <tr><td class="plano">Negócio</td><td class="mono">1 TB</td>
+              <td class="mono">3.500 MT <span class="porgb">· 3,42/GB</span></td><td class="mono">100 GB</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin-top:20px">Acima de 1 TB,
+    <a href="mailto:geral@bag-security.com">fale connosco</a>.</p>
+  </div>
+</section>
+
+<section class="seguro">
+  <div class="dentro">
+    <h2>O que fizemos para a chave não ser um risco</h2>
+    <p>Uma chave de API é uma password que anda por servidores, ficheiros de
+    configuração e históricos de comandos. Partimos do princípio de que um dia alguma
+    escapa, e desenhámos à volta disso.</p>
+    <ul>
+      <li><b>A chave nunca é guardada.</b> Fica apenas o resumo criptográfico. Nem nós
+      a conseguimos mostrar outra vez — e por isso também não a podemos perder para
+      quem entre na nossa base de dados.</li>
+      <li><b>Fechado por omissão.</b> A chave só abre as rotas de uma lista fixa.
+      Pagamentos, administração e gestão de chaves respondem sempre não. Uma rota nova
+      não fica exposta por esquecimento: tem de ser acrescentada de propósito.</li>
+      <li><b>Chaves só de leitura.</b> Dê dessas a tudo o que apenas lê. Uma chave de
+      leitura que escape não apaga nada.</li>
+      <li><b>Uma chave não gere chaves.</b> Não cria outras nem se revoga a si própria.
+      Quem roubasse uma não a podia multiplicar nem fechar-lhe a porta a si.</li>
+      <li><b>Pela API só se manda para a lixeira.</b> Eliminar de vez é só na
+      aplicação, por uma pessoa. Uma chave comprometida faz barulho, mas não destrói.</li>
+      <li><b>Revogar é imediato.</b> Deixa de servir em menos de um minuto, e as outras
+      chaves continuam a trabalhar.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="comecar">
+  <div class="dentro">
+    <h2>Começar</h2>
+    <div class="passos">
+      <div class="passo">
+        <div class="n">1</div>
+        <div><b>Crie a conta</b>
+          <p>São 500 MB grátis, sem cartão nem compromisso. Chega para experimentar.</p></div>
+      </div>
+      <div class="passo">
+        <div class="n">2</div>
+        <div><b>Gere uma chave</b>
+          <p>Na aplicação, em Chaves de API. É mostrada uma vez — guarde-a no seu
+          servidor, nunca no browser.</p></div>
+      </div>
+      <div class="passo">
+        <div class="n">3</div>
+        <div><b>Faça a primeira chamada</b>
+          <p>A documentação abre com três comandos que guardam um ficheiro. Copie,
+          cole, e está feito.</p></div>
+      </div>
+    </div>
+    <div class="botoes" style="display:flex;gap:11px;flex-wrap:wrap">
+      <a class="btn cheio" href="/login.html">Criar conta</a>
+      <a class="btn vazio" href="/docs">Ver a documentação</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="dentro">
+    <span>Bag Security · Maputo, Moçambique</span>
+    <div class="fim">
+      <a href="/docs">Documentação</a>
+      <a href="/">Para pessoas</a>
+      <a href="mailto:geral@bag-security.com">geral@bag-security.com</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>API · Bag Security</title>
+<meta name="description" content="Documentação da API do Bag Security: guarde, liste e partilhe ficheiros a partir da sua aplicação. Chaves, limites e exemplos prontos a correr.">
+<link rel="canonical" href="https://bag-security.com/docs">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --noite:#071D0C;
+  --fundo:#0A2A12;
+  --painel:#0F3A1B;
+  --linha:#1B5329;
+  --lima:#7AC423;
+  --lima-claro:#9BDA4B;
+  --tinta:#E8F3E3;
+  --suave:#8BA98E;
+  --ambar:#F0A92E;
+  --vermelho:#E8705C;
+  --alto:env(safe-area-inset-top,0px);
+  --baixo:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{
+  margin:0;background:var(--noite);color:var(--tinta);
+  font-family:'Public Sans',system-ui,sans-serif;font-size:15.5px;line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--lima-claro);text-decoration:none}
+a:hover{text-decoration:underline}
+code,pre,.mono{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
+
+/* ---------- barra de cima ---------- */
+.topo{
+  position:sticky;top:0;z-index:40;background:rgba(7,29,12,.93);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--linha);
+  padding:calc(11px + var(--alto)) 20px 11px;
+  display:flex;align-items:center;gap:12px;
+}
+.topo .marca{display:flex;align-items:center;gap:9px;font-family:Outfit,'Public Sans',sans-serif;font-weight:800;
+  font-size:16.5px;color:#fff;letter-spacing:-.02em}
+.topo .marca span{color:var(--lima);font-weight:500;font-family:'JetBrains Mono',monospace;
+  font-size:13px}
+.topo .fim{margin-left:auto;display:flex;gap:8px;align-items:center}
+.topo .fim a{font-size:14px;color:var(--suave)}
+.topo .fim a:hover{color:#fff;text-decoration:none}
+.topo .fim a.chave{
+  background:var(--lima);color:#071D0C;border-radius:9px;padding:8px 14px;
+  font-family:Outfit,'Public Sans',sans-serif;font-weight:600;font-size:14px;
+}
+.topo .fim a.chave:hover{background:var(--lima-claro);color:#071D0C;text-decoration:none}
+#abrir-indice{display:none}
+
+/* ---------- estrutura ---------- */
+.corpo{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:232px 1fr;gap:38px;
+  padding:34px 20px calc(70px + var(--baixo))}
+
+.indice{position:sticky;top:76px;align-self:start;max-height:calc(100vh - 100px);overflow-y:auto}
+.indice h4{font-family:Outfit,'Public Sans',sans-serif;font-size:12.5px;font-weight:700;color:var(--suave);
+  margin:20px 0 7px;letter-spacing:.04em}
+.indice h4:first-child{margin-top:0}
+.indice a{display:block;color:var(--suave);font-size:14px;padding:4px 10px;border-radius:7px;
+  border-left:2px solid transparent;margin-left:-2px}
+.indice a:hover{color:#fff;background:var(--painel);text-decoration:none}
+.indice a.aqui{color:var(--lima);border-left-color:var(--lima);background:var(--painel)}
+
+main{min-width:0}
+section{margin-bottom:52px;scroll-margin-top:76px}
+h1{font-family:Outfit,'Public Sans',sans-serif;font-weight:800;font-size:40px;line-height:1.1;letter-spacing:-.035em;
+  margin:0 0 14px;color:#fff}
+h2{font-family:Outfit,'Public Sans',sans-serif;font-weight:700;font-size:25px;letter-spacing:-.025em;margin:0 0 12px;color:#fff}
+h3{font-family:Outfit,'Public Sans',sans-serif;font-weight:600;font-size:17.5px;letter-spacing:-.015em;margin:26px 0 9px;color:#fff}
+p{margin:0 0 14px;max-width:72ch}
+p.entrada{font-size:17px;color:var(--suave);max-width:62ch}
+ul{margin:0 0 14px;padding-left:20px;max-width:72ch}
+li{margin-bottom:6px}
+strong{color:#fff;font-weight:600}
+
+/* ---------- codigo ---------- */
+.codigo{position:relative;margin:0 0 18px}
+pre{
+  background:var(--fundo);border:1px solid var(--linha);border-radius:12px;
+  padding:15px 17px;overflow-x:auto;margin:0;font-size:13px;line-height:1.7;
+}
+pre code{color:var(--tinta)}
+.codigo button{
+  position:absolute;top:9px;right:9px;background:var(--painel);border:1px solid var(--linha);
+  color:var(--suave);font:inherit;font-size:12px;padding:5px 10px;border-radius:7px;cursor:pointer;
+  font-family:'Public Sans',sans-serif;
+}
+.codigo button:hover{color:#fff;border-color:var(--lima)}
+code.linha{background:var(--painel);border:1px solid var(--linha);border-radius:5px;
+  padding:1px 6px;font-size:13px;color:var(--lima-claro)}
+
+/* ---------- rota ---------- */
+.rota{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  background:var(--painel);border:1px solid var(--linha);border-radius:10px;
+  padding:9px 13px;margin:0 0 13px;font-family:'JetBrains Mono',monospace;font-size:14px;
+}
+.rota b{color:var(--lima);font-weight:700}
+.rota .selo{
+  margin-left:auto;font-family:'Public Sans',sans-serif;font-size:11.5px;font-weight:600;
+  border-radius:20px;padding:2px 10px;
+}
+.selo.ler{background:rgba(122,196,35,.14);color:var(--lima-claro)}
+.selo.escrever{background:rgba(240,169,46,.14);color:var(--ambar)}
+
+/* ---------- tabela ---------- */
+.tabela{overflow-x:auto;margin:0 0 18px;border:1px solid var(--linha);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:460px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--linha);vertical-align:top}
+th{font-family:Outfit,'Public Sans',sans-serif;font-weight:600;font-size:13px;color:var(--suave);background:var(--fundo)}
+tr:last-child td{border-bottom:none}
+td code{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--lima-claro)}
+td .op{color:var(--suave);font-size:12.5px}
+
+/* ---------- avisos ---------- */
+.nota{
+  border-left:3px solid var(--lima);background:var(--fundo);
+  border-radius:0 10px 10px 0;padding:13px 17px;margin:0 0 18px;max-width:72ch;
+}
+.nota.cuidado{border-left-color:var(--ambar)}
+.nota.perigo{border-left-color:var(--vermelho)}
+.nota p:last-child{margin-bottom:0}
+.nota b{color:#fff}
+
+@media (max-width:900px){
+  .corpo{grid-template-columns:1fr;gap:0;padding-top:22px}
+  .indice{
+    position:static;max-height:none;overflow:visible;
+    border:1px solid var(--linha);border-radius:12px;padding:14px 16px;margin-bottom:30px;
+    display:none;
+  }
+  .indice.aberto{display:block}
+  #abrir-indice{
+    display:inline-flex;align-items:center;gap:7px;background:var(--painel);
+    border:1px solid var(--linha);color:var(--tinta);font:inherit;font-size:14px;
+    padding:9px 13px;border-radius:9px;cursor:pointer;margin-bottom:22px;
+  }
+  /* O botao de copiar tapava a primeira linha do codigo:
+     no telemovel nao ha margem a direita para ele viver. */
+  pre{padding-top:44px}
+  .codigo button{top:8px;right:8px}
+  h1{font-size:31px}
+  h2{font-size:21px}
+  .topo .fim a.so-grande{display:none}
+}
+</style>
+</head>
+<body>
+
+<header class="topo">
+  <a class="marca" href="/">
+    <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M7 11a9 9 0 0 1 18 0v3H7z" fill="none" stroke="#7AC423" stroke-width="2.6"/>
+      <rect x="4" y="13" width="24" height="16" rx="3" fill="#7AC423"/>
+      <rect x="14.6" y="13" width="2.8" height="16" fill="#071D0C"/>
+    </svg>
+    Bag Security <span>/ api</span>
+  </a>
+  <div class="fim">
+    <a href="/programadores" class="so-grande">Porquê</a>
+    <a class="chave" href="/dashboard/#chaves">Criar uma chave</a>
+  </div>
+</header>
+
+<div class="corpo">
+
+  <nav class="indice" id="indice">
+    <h4>COMEÇAR</h4>
+    <a href="#comecar">Em três minutos</a>
+    <a href="#autenticacao">Autenticação</a>
+    <a href="#limites">Limites e planos</a>
+    <a href="#erros">Erros</a>
+    <h4>FICHEIROS</h4>
+    <a href="#enviar">Enviar um ficheiro</a>
+    <a href="#listar">Listar</a>
+    <a href="#procurar">Procurar</a>
+    <a href="#gerir">Mudar nome, mover, apagar</a>
+    <h4>PASTAS</h4>
+    <a href="#pastas">Criar pastas</a>
+    <h4>PARTILHAR</h4>
+    <a href="#partilhar">Ligações públicas</a>
+    <h4>VÍDEO</h4>
+    <a href="#video">Vídeo e transcodificação</a>
+    <h4>CONTA</h4>
+    <a href="#conta">Espaço e plano</a>
+    <a href="#fechado">O que a chave não faz</a>
+  </nav>
+
+  <main>
+    <button id="abrir-indice" aria-expanded="false">Índice</button>
+
+    <section id="comecar">
+      <h1>A API do Bag Security</h1>
+      <p class="entrada">Guarde, liste e partilhe ficheiros a partir da sua aplicação, com
+      armazenamento e CDN incluídos. Paga-se em meticais, no mesmo plano que já usa.</p>
+
+      <h3>Do nada a um ficheiro guardado</h3>
+      <p>Três chamadas. A primeira autoriza, a segunda envia os bytes, a terceira regista.</p>
+
+      <div class="codigo">
+<pre><code>BASE=https://bagsecurity-proxy.onrender.com
+CHAVE=bsk_a_sua_chave
+
+# 1. pedir autorização (diz o nome e o tamanho)
+AUT=$(curl -s -X POST $BASE/token \
+  -H "Authorization: Bearer $CHAVE" \
+  -H "Content-Type: application/json" \
+  -d '{"nome":"contrato.pdf","bytes":84213}')
+
+CAMINHO=$(echo $AUT | sed 's/.*"caminho":"\([^"]*\)".*/\1/')
+
+# 2. enviar os bytes
+ENVIO=$(curl -s -X POST "$BASE/upload?caminho=$CAMINHO&mime=application/pdf" \
+  -H "Authorization: Bearer $CHAVE" \
+  --data-binary @contrato.pdf)
+
+# 3. registar — com o recibo que o passo 2 devolveu
+echo $ENVIO | curl -s -X POST $BASE/create \
+  -H "Authorization: Bearer $CHAVE" \
+  -H "Content-Type: application/json" \
+  -d @- </code></pre>
+        <button data-copiar>Copiar</button>
+      </div>
+
+      <p>O passo 3 funciona assim porque a resposta do passo 2 já traz
+      <code class="linha">caminho</code>, <code class="linha">bytes</code> e
+      <code class="linha">recibo</code> — basta juntar-lhe o nome. Em
+      <a href="#enviar">Enviar um ficheiro</a> está a versão explicada, com cada
+      campo à vista.</p>
+
+      <div class="nota">
+        <p><b>Porquê três passos e não um?</b> Porque os bytes não passam duas vezes
+        pela rede. O passo 1 confirma que o ficheiro cabe <em>antes</em> de o enviar —
+        se não couber, fica a saber sem ter gasto largura de banda nenhuma.</p>
+      </div>
+    </section>
+
+    <section id="autenticacao">
+      <h2>Autenticação</h2>
+      <p>Todas as chamadas levam a chave no cabeçalho:</p>
+      <div class="codigo">
+<pre><code>Authorization: Bearer bsk_...</code></pre>
+        <button data-copiar>Copiar</button>
+      </div>
+
+      <p>Todas as rotas são <b>POST</b> e recebem JSON, com uma excepção:
+      <code class="linha">/upload</code>, que recebe os bytes em bruto e leva os
+      parâmetros no endereço.</p>
+
+      <h3>Criar uma chave</h3>
+      <p>Na aplicação, em <a href="/dashboard/#chaves">Chaves de API</a>. A chave
+      inteira é mostrada <b>uma única vez</b>.</p>
+
+      <div class="nota cuidado">
+        <p><b>Não a podemos mostrar outra vez.</b> Guardamos apenas o resumo
+        criptográfico, nunca a chave. Isso é de propósito: se a pudéssemos mostrar,
+        também a poderíamos perder para quem entrasse na nossa base de dados.
+        Perdeu-a? Revogue e crie outra.</p>
+      </div>
+
+      <p>Uma chave pode ser <b>só de leitura</b>. Dê dessas a tudo o que só precisa de
+      ler — um site que mostra ficheiros, um relatório, uma integração de terceiros.
+      Uma chave de leitura que fuja não apaga nada.</p>
+
+      <h3>Onde guardar a chave</h3>
+      <div class="nota perigo">
+        <p><b>Nunca no browser.</b> Uma chave num ficheiro JavaScript, numa app de
+        telemóvel ou num repositório público é uma chave pública: qualquer pessoa a
+        lê e passa a escrever na sua conta, com o seu espaço e a sua conta a pagar.
+        A chave vive no seu servidor. O browser fala com o seu servidor, e o seu
+        servidor fala connosco.</p>
+      </div>
+    </section>
+
+    <section id="limites">
+      <h2>Limites e planos</h2>
+      <p>Não existe um limite de API separado. <b>A chave pode exactamente o que a
+      conta pode</b> — e isso é deliberado: um limite à parte seria uma porta das
+      traseiras para o espaço que não foi pago.</p>
+
+      <div class="tabela">
+        <table>
+          <thead><tr><th>O que trava</th><th>Quando</th><th>Resposta</th></tr></thead>
+          <tbody>
+            <tr><td>Espaço da conta</td><td>O ficheiro não cabe no que resta</td><td><code>413</code></td></tr>
+            <tr><td>Tamanho por ficheiro</td><td>Acima do que o plano permite</td><td><code>413</code></td></tr>
+            <tr><td>Plano expirado</td><td>A subscrição acabou</td><td><code>402</code></td></tr>
+            <tr><td>Conta desactivada</td><td>A conta foi suspensa</td><td><code>403</code></td></tr>
+            <tr><td>Chave só de leitura</td><td>Numa rota que escreve</td><td><code>403</code></td></tr>
+            <tr><td>Chave revogada</td><td>Até um minuto depois de revogada</td><td><code>401</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Para saber o que resta antes de enviar, use <a href="#conta">/account</a>.
+      Vale a pena: evita mandar cem megabytes pela rede para ouvir que não cabiam.</p>
+    </section>
+
+    <section id="erros">
+      <h2>Erros</h2>
+      <p>Um erro vem sempre no mesmo formato, e a mensagem é escrita para ser lida
+      por uma pessoa, não descodificada:</p>
+      <div class="codigo">
+<pre><code>{
+  "ok": false,
+  "erro": "nao ha espaco: faltam 42.1 MB. Liberte espaco ou compre um pacote."
+}</code></pre>
+        <button data-copiar>Copiar</button>
+      </div>
+      <div class="tabela">
+        <table>
+          <thead><tr><th>Código</th><th>O que aconteceu</th></tr></thead>
+          <tbody>
+            <tr><td><code>400</code></td><td>Falta um campo, ou vem mal formado</td></tr>
+            <tr><td><code>401</code></td><td>Chave inválida, revogada, ou em falta</td></tr>
+            <tr><td><code>402</code></td><td>O plano expirou</td></tr>
+            <tr><td><code>403</code></td><td>A chave não pode fazer isto</td></tr>
+            <tr><td><code>404</code></td><td>Não existe, ou não é desta conta</td></tr>
+            <tr><td><code>409</code></td><td>O tamanho declarado não bate certo com o enviado</td></tr>
+            <tr><td><code>413</code></td><td>Não cabe: espaço ou tamanho do ficheiro</td></tr>
+            <tr><td><code>429</code></td><td>Demasiadas tentativas seguidas</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Um <code class="linha">404</code> num ficheiro de outra conta é de propósito.
+      Dizer "existe, mas não é seu" seria dizer a estranhos o que a sua conta tem.</p>
+    </section>
+
+    <section id="enviar">
+      <h2>Enviar um ficheiro</h2>
+
+      <h3>1. Autorizar</h3>
+      <div class="rota"><b>POST</b> /token <span class="selo escrever">escreve</span></div>
+      <div class="tabela">
+        <table>
+          <thead><tr><th>Campo</th><th>O que é</th></tr></thead>
+          <tbody>
+            <tr><td><code>nome</code></td><td>Nome do ficheiro, com extensão. <span class="op">obrigatório</span></td></tr>
+            <tr><td><code>bytes</code></td><td>Tamanho. É aqui que se sabe se cabe. <span class="op">obrigatório</span></td></tr>
+            <tr><td><code>pasta</code></td><td>Id da pasta de destino. <span class="op">opcional</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="codigo">
+<pre><code>curl -X POST $BASE/token \
+  -H "Authorization: Bearer $CHAVE" \
+  -H "Content-Type: application/json" \
+  -d '{"nome":"contrato.pdf","bytes":84213}'
+
+{
+  "ok": true,
+  "destino": "storage",
+  "caminho": "u/&lt;conta&gt;/1766...-contrato.pdf",
+  "enviarPara": "https://bagsecurity-proxy.onrender.com/upload"
+}</code></pre>
+        <button data-copiar>Copiar</button>
+      </div>
+      <p>Se o nome for de um vídeo, <code class="linha">destino</code> vem
+      <code class="linha">"stream"</code> e a resposta traz dados de TUS em vez de um
+      caminho — veja <a href="#video">Vídeo</a>.</p>
+
+      <h3>2. Enviar os bytes</h3>
+      <div class="rota"><b>POST</b> /upload?caminho=…&amp;mime=… <span class="selo escrever">escreve</span></div>
+      <p>O corpo são os bytes em bruto. Não é JSON e não é formulário.</p>
+      <div class="codigo">
+<pre><code>curl -X POST "$BASE/upload?caminho=$CAMINHO&mime=application/pdf" \
+  -H "Authorization: Bearer $CHAVE" \
+  --data-binary @contrato.pdf
+
+{
+  "ok": true,
+  "caminho": "u/&lt;conta&gt;/1766...-contrato.pdf",
+  "url": "https://bagsecurity.b-cdn.net/u/...",
+  "bytes": 84213,
+  "recibo": "3f9c1a..."
+}</code></pre>
+        <button data-copiar>Copiar</button>
+      </div>
+      <div class="nota">
+        <p><b>Os bytes são contados aqui.</b> Não acreditamos no tamanho que o
+        cabeçalho declara — contamo-los à medida que passam. Se passarem do
+        permitido, a ligação é cortada a meio e o que já subiu é apagado. O
+        <code class="linha">recibo</code> é a assinatura desse número.</p>
+      </div>
+
+      <h3>3. Registar</h3>
+      <div class="rota"><b>POST</b> /create <span class="selo escrever">escreve</span></div>
+      <div class="tabela">
+        <table>
+          <thead><tr><th>Campo</th><th>O que é</th></tr></thead>
+          <tbody>
+            <tr><td><code>nome</code></td><td>Nome a mostrar. <span class="op">obrigatório</span></td></tr>
+            <tr><td><code>caminho</code></td><td>O que o passo 2 devolveu. <span class="op">obrigatório</span></td></tr>
+            <tr><td><code>bytes</code></td><td>O que o passo 2 <em>contou</em>. <span class="op">obrigatório</span></td></tr>
+            <tr><td><code>recibo</code></td><td>Do passo 2. Sem ele não se regista. <span class="op">obrigatório</span></td></tr>
+            <tr><td><code>mime</code></td><td>Tipo do conteúdo. <span class="op">opcional</span></td></tr>
+            <tr><td><code>pasta</code></td><td>Id da pasta. <span class="op">opcional</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Mande os <code class="linha">bytes</code> que o passo 2 devolveu, não os que
+      julga ter enviado. Se não corresponderem ao recibo, a resposta é
+      <code class="linha">409</code>.</p>
+
+      <h3>Em Node</h3>
+      <div class="codigo">
+<pre><code>const fs = require('fs');
+
+const BASE  = 'https://bagsecurity-proxy.onrender.com';
+const CHAVE = process.env.BAG_SECURITY_CHAVE;   // nunca no codigo
+
+async function pedir(rota, corpo) {
+  const r = await fetch(BASE + rota, {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer ' + CHAVE,
+               'Content-Type': 'application/json' },
+    body: JSON.stringify(corpo)
+  });
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.erro || r.status);
+  return d;
+}
+
+async function guardar(caminhoLocal, nome, mime) {
+  const bytes = fs.statSync(caminhoLocal).size;
+
+  const aut = await pedir('/token', { nome, bytes });
+
+  const envio = await fetch(
+    BASE + '/upload?caminho=' + encodeURIComponent(aut.caminho) +
+           '&mime=' + encodeURIComponent(mime),
+    { method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + CHAVE },
+      body: fs.createReadStream(caminhoLocal),
+      duplex: 'half' }
+  ).then(r =&gt; r.json());
+
+  if (!envio.ok) throw new Error(envio.erro);
+
+  return pedir('/create', {
+    nome, mime,
+    caminho: envio.caminho,
+    bytes:   envio.bytes,
+    recibo:  envio.recibo
+  });
+}</code></pre>
+        <button data-copiar>Copiar</button>
+      </div>
+    </section>
+
+    <section id="listar">
+      <h2>Listar ficheiros</h2>
+      <div class="rota"><b>POST</b> /files <span class="selo ler">lê</span></div>
+      <div class="tabela">
+        <table>
+          <thead><tr><th>Campo</th><th>O que é</th></tr></thead>
+          <tbody>
+            <tr><td><code>pasta</code></td><td>Id da pasta. Vazio é a raiz.</td></tr>
+            <tr><td><code>pagina</code></td><td>Começa em 1.</td></tr>
+            <tr><td><code>porPagina</code></td><td>Quantos por página.</td></tr>
+            <tr><td><code>ordem</code></td><td><code>recente</code>, <code>antigo</code>, <code>nome</code>, <code>maior</code></td></tr>
+            <tr><td><code>tipo</code></td><td>Filtrar por tipo de ficheiro.</td></tr>
+            <tr><td><code>lixeira</code></td><td><code>true</code> mostra o que foi apagado.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>A resposta traz <code class="linha">pastas</code>,
+      <code class="linha">ficheiros</code>, <code class="linha">pagina</code>,
+      <code class="linha">restantes</code> e <code class="linha">total</code>.</p>
+
+      <h3>Um ficheiro</h3>
+      <div class="codigo">
+<pre><code>{
+  "id":         "…",
+  "nome":       "contrato.pdf",
+  "extensao":   "pdf",
+  "mime":       "application/pdf",
+  "tipo":       "documento",
+  "estado":     "pronto",
+  "bytes":      84213,
+  "tamanho":    "82.2 KB",
+  "url":        "https://bagsecurity.b-cdn.net/…?token=…&expires=…",
+  "pasta":      null,
+  "partilhado": false,
+  "criado":     "2026-12-21T09:14:02.511Z"
+}</code></pre>
+        <button data-copiar>Copiar</button>
+      </div>
+      <div class="nota cuidado">
+        <p><b>O <code>url</code> tem prazo.</b> Vem assinado e expira em vinte minutos.
+        Não o guarde na sua base de dados nem o meta em cache: guarde o
+        <code class="linha">id</code> e peça o endereço quando precisar. Um endereço
+        guardado hoje não abre amanhã — e isso é o que impede que um link partilhado
+        por engano valha para sempre.</p>
+      </div>
+    </section>
+
+    <section id="procurar">
+      <h2>Procurar</h2>
+      <div class="rota"><b>POST</b> /search <span class="selo ler">lê</span></div>
+      <p>Um campo: <code class="linha">termo</code>. Procura em toda a conta, não só
+      na pasta onde está. Devolve <code class="linha">pastas</code>,
+      <code class="linha">ficheiros</code> e <code class="linha">total</code>.</p>
+      <div class="codigo">
+<pre><code>curl -X POST $BASE/search \
+  -H "Authorization: Bearer $CHAVE" \
+  -H "Content-Type: application/json" \
+  -d '{"termo":"contrato"}'</code></pre>
+        <button data-copiar>Copiar</button>
+      </div>
+    </section>
+
+    <section id="gerir">
+      <h2>Mudar nome, mover, apagar</h2>
+
+      <div class="rota"><b>POST</b> /rename <span class="selo escrever">escreve</span></div>
+      <p><code class="linha">id</code> (ou <code class="linha">pasta</code>, para
+      mudar o nome a uma pasta) e <code class="linha">nome</code>.</p>
+
+      <div class="rota"><b>POST</b> /move <span class="selo escrever">escreve</span></div>
+      <p><code class="linha">ids</code> (lista) ou <code class="linha">id</code>, e
+      <code class="linha">pasta</code> de destino. <code class="linha">null</code>
+      move para a raiz.</p>
+
+      <div class="rota"><b>POST</b> /delete <span class="selo escrever">escreve</span></div>
+      <p><code class="linha">ids</code> ou <code class="linha">id</code>. Vai para a
+      lixeira — <b>não liberta espaço</b>. O espaço volta quando for eliminado de vez,
+      a partir da aplicação.</p>
+
+      <div class="rota"><b>POST</b> /restore <span class="selo escrever">escreve</span></div>
+      <p>Traz de volta o que está na lixeira. Mesmos campos.</p>
+
+      <div class="nota">
+        <p>Apagar pela API é sempre reversível, de propósito. Eliminar para sempre
+        não está aberto a chaves: uma chave comprometida pode fazer barulho, mas não
+        pode destruir o que não tem cópia.</p>
+      </div>
+    </section>
+
+    <section id="pastas">
+      <h2>Pastas</h2>
+      <div class="rota"><b>POST</b> /folder <span class="selo escrever">escreve</span></div>
+      <p><code class="linha">nome</code>, e <code class="linha">pai</code> opcional
+      para criar lá dentro. Devolve <code class="linha">pasta</code> com o
+      <code class="linha">id</code> que depois se usa em
+      <code class="linha">/token</code> e <code class="linha">/files</code>.</p>
+      <div class="codigo">
+<pre><code>curl -X POST $BASE/folder \
+  -H "Authorization: Bearer $CHAVE" \
+  -H "Content-Type: application/json" \
+  -d '{"nome":"Facturas 2027"}'</code></pre>
+        <button data-copiar>Copiar</button>
+      </div>
+    </section>
+
+    <section id="partilhar">
+      <h2>Ligações públicas</h2>
+      <div class="rota"><b>POST</b> /share <span class="selo escrever">escreve</span></div>
+      <p>Cria uma ligação que qualquer pessoa abre, sem conta.</p>
+      <div class="tabela">
+        <table>
+          <thead><tr><th>Campo</th><th>O que é</th></tr></thead>
+          <tbody>
+            <tr><td><code>id</code></td><td>O ficheiro. <span class="op">obrigatório</span></td></tr>
+            <tr><td><code>dias</code></td><td>Prazo. <code>0</code> é sem prazo.</td></tr>
+            <tr><td><code>password</code></td><td>Pedida a quem abrir.</td></tr>
+            <tr><td><code>maxDownloads</code></td><td>Limite de descargas.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="codigo">
+<pre><code>curl -X POST $BASE/share \
+  -H "Authorization: Bearer $CHAVE" \
+  -H "Content-Type: application/json" \
+  -d '{"id":"…","dias":7,"maxDownloads":20}'
+
+{
+  "ok": true,
+  "link":         "https://bag-security.com/partilha?t=…",
+  "token":        "…",
+  "expira":       "2026-12-28T09:14:02.511Z",
+  "temPassword":  false,
+  "maxDownloads": 20
+}</code></pre>
+        <button data-copiar>Copiar</button>
+      </div>
+      <p><code class="linha">/shared</code> <span class="selo ler">lê</span> devolve
+      tudo o que está partilhado, com prazo, contagem de descargas e se tem password.</p>
+      <p>A password é guardada cifrada, nunca em texto, e quem a tenta adivinhar tem
+      dez tentativas em dez minutos.</p>
+    </section>
+
+    <section id="video">
+      <h2>Vídeo</h2>
+      <p>Vídeo não segue o caminho normal. Vai para transcodificação, fica em vários
+      formatos e sai em HLS — para tocar em qualquer ligação, inclusive fraca.</p>
+      <p>Quando o nome é de vídeo, <code class="linha">/token</code> responde com
+      <code class="linha">destino: "stream"</code> e dados de
+      <a href="https://tus.io" rel="noopener">TUS</a>, que é um envio retomável:
+      se a ligação cair, continua de onde ficou em vez de recomeçar.</p>
+      <div class="codigo">
+<pre><code>{
+  "ok": true,
+  "destino": "stream",
+  "video": "guid-do-video",
+  "tus": {
+    "endpoint": "https://video.bunnycdn.com/tusupload",
+    "AuthorizationSignature": "…",
+    "AuthorizationExpire": 1766...,
+    "VideoId": "…",
+    "LibraryId": "…"
+  }
+}</code></pre>
+        <button data-copiar>Copiar</button>
+      </div>
+      <p>Enviado por TUS, registe com <code class="linha">/create</code> usando
+      <code class="linha">destino: "stream"</code> e
+      <code class="linha">video</code>. Aqui <b>não há recibo</b>: os bytes não passam
+      por nós, vão directos para a transcodificação.</p>
+
+      <div class="rota"><b>POST</b> /video-status <span class="selo ler">lê</span></div>
+      <p>Um campo, <code class="linha">id</code>. Devolve
+      <code class="linha">estado</code> (<code>processando</code>,
+      <code>pronto</code>, <code>erro</code>),
+      <code class="linha">progresso</code>, <code class="linha">duracao</code> e
+      <code class="linha">pronto</code>.</p>
+      <div class="nota cuidado">
+        <p>Um vídeo acabado de enviar <b>ainda não dá para ver</b>. Transcodificar
+        demora, e quanto maior o ficheiro mais demora. Pergunte o estado de vez em
+        quando — de cinco em cinco segundos chega — em vez de assumir que está pronto.</p>
+      </div>
+    </section>
+
+    <section id="conta">
+      <h2>Espaço e plano</h2>
+      <div class="rota"><b>POST</b> /account <span class="selo ler">lê</span></div>
+      <p>Sem campos. Use antes de enviar, para saber se cabe.</p>
+      <div class="codigo">
+<pre><code>{
+  "ok": true,
+  "conta":  { "id": "…", "email": "…", "nome": "…", "activa": true },
+  "plano":  { "nome": "Starter", "valido": true,
+              "expira": "2027-01-20T07:34:07Z",
+              "tectoFicheiro": 5368709120, "tectoLegivel": "5 GB" },
+  "espaco": { "quota": 53687091200, "usado": 1288490188,
+              "livre": 52398601012, "percentagem": 2,
+              "quotaLegivel": "50 GB", "usadoLegivel": "1.2 GB",
+              "livreLegivel": "48.8 GB" }
+}</code></pre>
+        <button data-copiar>Copiar</button>
+      </div>
+    </section>
+
+    <section id="fechado">
+      <h2>O que a chave não faz</h2>
+      <p>A lista de rotas abertas a chaves é <b>fechada por omissão</b>. Tudo o que
+      não está escrito nela responde <code class="linha">403</code>, e uma rota nova
+      não fica exposta por alguém se ter esquecido — tem de ser acrescentada de
+      propósito.</p>
+      <ul>
+        <li><b>Pagamentos e planos.</b> Nenhuma chave gasta o seu dinheiro.</li>
+        <li><b>Administração.</b> Contas, registos, activar ou desactivar: fora.</li>
+        <li><b>Gerir chaves.</b> Uma chave não cria outra nem se revoga. Quem roubasse
+        uma não poderia multiplicá-la nem fechar-lhe a porta.</li>
+        <li><b>Eliminar para sempre.</b> Pela API só se manda para a lixeira.</li>
+        <li><b>Editor de documentos e envios entre contas.</b></li>
+      </ul>
+      <p>Perdeu uma chave, ou desconfia? Revogue-a na aplicação. Deixa de servir em
+      menos de um minuto, e as outras continuam a trabalhar.</p>
+    </section>
+
+  </main>
+</div>
+
+<script>
+/* Copiar: o que um programador faz mais nesta pagina e levar
+   um bloco daqui para o seu editor. */
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-copiar]');
+  if (!b) return;
+  var texto = b.parentNode.querySelector('code').innerText;
+  navigator.clipboard.writeText(texto).then(function () {
+    var antes = b.textContent;
+    b.textContent = 'Copiado';
+    setTimeout(function () { b.textContent = antes; }, 1400);
+  }).catch(function () { b.textContent = 'Copie à mão'; });
+});
+
+/* Indice no telemovel */
+var botaoIndice = document.getElementById('abrir-indice');
+botaoIndice.addEventListener('click', function () {
+  var i = document.getElementById('indice');
+  var aberto = i.classList.toggle('aberto');
+  this.setAttribute('aria-expanded', aberto ? 'true' : 'false');
+});
+document.getElementById('indice').addEventListener('click', function (e) {
+  if (e.target.tagName === 'A' && window.innerWidth <= 900) {
+    this.classList.remove('aberto');
+    botaoIndice.setAttribute('aria-expanded', 'false');
+  }
+});
+
+/* Marcar no indice a seccao que se esta a ler. */
+var seccoes = [].slice.call(document.querySelectorAll('main section'));
+var ligacoes = {};
+[].forEach.call(document.querySelectorAll('.indice a'), function (a) {
+  ligacoes[a.getAttribute('href').slice(1)] = a;
+});
+if (window.IntersectionObserver) {
+  var vigia = new IntersectionObserver(function (entradas) {
+    entradas.forEach(function (x) {
+      var a = ligacoes[x.target.id];
+      if (!a) return;
+      if (x.isIntersecting) {
+        for (var k in ligacoes) ligacoes[k].classList.remove('aqui');
+        a.classList.add('aqui');
+      }
+    });
+  }, { rootMargin: '-76px 0px -70% 0px' });
+  seccoes.forEach(function (s) { vigia.observe(s); });
+}
+</script>
+</body>
+</html>
