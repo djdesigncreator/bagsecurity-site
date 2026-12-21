@@ -767,6 +767,13 @@ async function carregarPagamentos() {
     alvo.innerHTML = d.pagamentos.map(function (p) {
       var cor = p.estado === 'pago' ? 'plano'
               : (p.estado === 'suspeito' ? 'fora' : 'expirado');
+
+      /* Destravar só aparece onde faz sentido: dinheiro que
+         entrou ou está em curso, e que ainda não deu nada à
+         pessoa. Nos suspeitos não aparece de propósito — esses
+         têm de ser vistos no painel da MozPayment primeiro. */
+      var podeDestravar = !p.aplicado && p.estado !== 'suspeito';
+
       return '<article class="conta">' +
         '<div class="cabeca"><b>' + mzn(p.valor) + '</b>' +
           '<span class="etiqueta ' + cor + '">' + esc(p.estado) + '</span></div>' +
@@ -777,7 +784,12 @@ async function carregarPagamentos() {
           '<span>' + quando(p.data) + '</span>' +
           (p.estado === 'pago' && !p.aplicado
             ? '<span class="etiqueta fora">pago mas por aplicar</span>' : '') +
-        '</div></article>';
+        '</div>' +
+        (podeDestravar
+          ? '<div class="accoes"><button class="btn" data-destravar="' +
+            esc(p.referencia) + '">Destravar e aplicar</button></div>'
+          : '') +
+        '</article>';
     }).join('');
   } catch (e) {
     $('lista-pagamentos').innerHTML = '<div class="vazio">' + esc(e.message) + '</div>';
@@ -830,11 +842,40 @@ document.addEventListener('click', function (e) {
   var aba = e.target.closest('.abas button');
   if (aba) return irPara(aba.getAttribute('data-pag'));
 
+  var destravar = e.target.closest('[data-destravar]');
+  if (destravar) return destravarPagamento(destravar);
+
   var conta = e.target.closest('[data-conta]');
   if (conta) return abrirFicha(conta.getAttribute('data-conta'));
 
   if (e.target === $('fundo')) fecharFicha();
 });
+
+/* Aplicar à mão um pagamento que o webhook não trouxe.
+
+   Pede confirmação porque dá um plano a alguém: é dinheiro, e
+   quem carrega aqui está a afirmar que viu o pagamento no
+   painel da MozPayment. Fica registado em nome de quem o fez. */
+async function destravarPagamento(botao) {
+  var ref = botao.getAttribute('data-destravar');
+
+  if (!confirm('Destravar o pagamento ' + ref + '?\n\n' +
+               'Confirme primeiro no painel da MozPayment que o dinheiro entrou. ' +
+               'Isto aplica o plano à conta e fica registado em seu nome.')) return;
+
+  botao.disabled = true;
+  botao.textContent = 'A aplicar…';
+  try {
+    var d = await api('/admin-liquidar', { referencia: ref });
+    if (d.repetido) avisar('Este pagamento já tinha sido aplicado.', 'bom');
+    else avisar('Pagamento aplicado.', 'bom');
+    carregarPagamentos();
+  } catch (err) {
+    avisar(err.message, 'mau');
+    botao.disabled = false;
+    botao.textContent = 'Destravar e aplicar';
+  }
+}
 
 document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape' && $('fundo').classList.contains('aberto')) fecharFicha();
