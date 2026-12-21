@@ -507,9 +507,32 @@ html,body{
     dizer('');
     try {
       var r = await api('/pay-card', { tipo: TIPO, item: ITEM });
-      contarAoPai('cartao', { referencia: r.referencia, link: r.link });
-      if (window.parent !== window) window.open(r.link, '_blank', 'noopener');
-      else location.href = r.link;
+      E.referencia = r.referencia || '';
+      $('ref').textContent = E.referencia;
+      contarAoPai('cartao', { referencia: E.referencia, link: r.link });
+
+      /* Embebido, o cartão abre numa janela à parte e esta
+         FICA. Antes levava a pessoa para fora e trazia-a de
+         volta ao bag-security.com — quem tinha embebido isto
+         no seu site perdia-a pelo caminho e nunca mais a via.
+
+         Esta janela não precisa que a outra lhe fale: já tem a
+         referência, por isso limita-se a perguntar o estado,
+         como faz na carteira. Daí manter-se o noopener — a
+         página do banco não fica com um ponteiro para aqui. */
+      if (window.parent !== window) {
+        window.open(r.link, 'bs_cartao',
+          'noopener,width=480,height=760,menubar=no,toolbar=no');
+        $('espera-numero').textContent = 'cartão';
+        $('p-espera').querySelector('h2').textContent = 'Pague na outra janela';
+        $('p-espera').querySelector('.conta').innerHTML =
+          'Abrimos a página do banco. Quando acabar, o resultado aparece aqui — ' +
+          'não feche esta janela.';
+        mostrar('p-espera');
+        vigiar();
+      } else {
+        location.href = r.link;
+      }
       this.disabled = false;
     } catch (e) {
       dizer(e.message);
