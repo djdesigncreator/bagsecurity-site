@@ -1234,12 +1234,41 @@ function podeHaverPush() {
   return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 }
 
+/* Não se usa navigator.serviceWorker.ready aqui, e a razão
+   custou a encontrar: numa página que foi aberta sob um
+   service worker entretanto desinstalado, o ready fica
+   pendurado para sempre — não resolve nem rejeita. Quem já
+   usava a aplicação apanhava isso uma vez, na primeira visita
+   depois da mudança, e a faixa simplesmente nunca aparecia,
+   sem erro nenhum a dizer porquê.
+
+   getRegistration responde sempre, e se não houver nada
+   registamos na hora. O prazo é a última rede de protecção:
+   mais vale não mostrar a faixa do que deixar a vista à
+   espera. */
+function comPrazo(promessa, ms) {
+  return Promise.race([
+    promessa,
+    new Promise(function (res) { setTimeout(function () { res(null); }, ms); })
+  ]);
+}
+
+async function registoSW() {
+  let reg = await comPrazo(navigator.serviceWorker.getRegistration('/'), 3000);
+  if (!reg) {
+    reg = await comPrazo(
+      navigator.serviceWorker.register('/sw.js', { scope: '/' }), 5000);
+  }
+  return reg || null;
+}
+
 async function verPush() {
   if (!podeHaverPush()) { PUSH.estado = 'impossivel'; return PUSH.estado; }
   if (Notification.permission === 'denied') { PUSH.estado = 'bloqueado'; return PUSH.estado; }
 
   try {
-    const reg = await navigator.serviceWorker.ready;
+    const reg = await registoSW();
+    if (!reg || !reg.pushManager) { PUSH.estado = 'impossivel'; return PUSH.estado; }
     const s = await reg.pushManager.getSubscription();
     PUSH.subscricao = s;
     PUSH.estado = s ? 'ligado' : 'desligado';
@@ -1273,7 +1302,8 @@ async function ligarPush(botao) {
     }
 
     const chave = await api('/push-chave', {});
-    const reg = await navigator.serviceWorker.ready;
+    const reg = await registoSW();
+    if (!reg) throw new Error('sem service worker');
     const s = await reg.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: chaveEmBytes(chave.chave)
@@ -1297,8 +1327,8 @@ async function ligarPush(botao) {
 
 async function desligarPush() {
   try {
-    const reg = await navigator.serviceWorker.ready;
-    const s = await reg.pushManager.getSubscription();
+    const reg = await registoSW();
+    const s = reg ? await reg.pushManager.getSubscription() : null;
     if (s) {
       /* Primeiro o servidor, depois o browser: ao contrário,
          se o segundo passo falhasse, ficava um endereço morto
