@@ -1231,6 +1231,147 @@ function desenharRecebidos() {
 }
 
 /* ============================================================
+   TRAZER DO GOOGLE DRIVE
+
+   Os dois valores aqui em baixo são públicos por construção:
+   vivem no JavaScript da página, que qualquer pessoa lê. A
+   chave do seletor está limitada a uma só API e ao domínio
+   bag-security.com, e o identificador do cliente é o que a
+   própria Google mostra no ecrã de permissões. Nenhum deles
+   abre nada sozinho — quem abre é o consentimento da pessoa.
+
+   Pede-se o âmbito drive.file, que só dá acesso ao que a
+   pessoa marcar no seletor da Google. Deliberadamente não se
+   pede para ler o Drive inteiro: além de ser mais do que
+   precisamos, arrastava a aplicação para a verificação da
+   Google e para uma auditoria de segurança paga, todos os
+   anos.
+   ============================================================ */
+
+var GOOGLE_CLIENTE = '71130892366-bvsqg0t4f7krtdlt9eteokh02jj5us65.apps.googleusercontent.com';
+var GOOGLE_CHAVE   = 'AIzaSyDQ-__UW_K9hrSxPiq5VulSipMQmH3G-KI';
+var GOOGLE_AMBITO  = 'https://www.googleapis.com/auth/drive.file';
+
+var DRIVE = { token: null, expira: 0, pedinte: null };
+
+function carregarScript(src) {
+  return new Promise(function (ok, falhou) {
+    if (document.querySelector('script[src="' + src + '"]')) return ok();
+    var s = document.createElement('script');
+    s.src = src; s.async = true; s.defer = true;
+    s.onload = function () { ok(); };
+    s.onerror = function () { falhou(new Error('não consegui carregar a Google')); };
+    document.head.appendChild(s);
+  });
+}
+
+/* O token do Google dura cerca de uma hora e não o guardamos
+   em lado nenhum: vive só nesta aba, e desaparece quando ela
+   fecha. Guardá-lo seria uma chave para o Drive de outra
+   pessoa à espera de ser lida. */
+function pedirTokenGoogle() {
+  return new Promise(function (ok, falhou) {
+    if (DRIVE.token && Date.now() < DRIVE.expira - 60000) return ok(DRIVE.token);
+    if (!window.google || !google.accounts || !google.accounts.oauth2) {
+      return falhou(new Error('a Google não carregou'));
+    }
+    if (!DRIVE.pedinte) {
+      DRIVE.pedinte = google.accounts.oauth2.initTokenClient({
+        client_id: GOOGLE_CLIENTE,
+        scope: GOOGLE_AMBITO,
+        callback: function () {}
+      });
+    }
+    DRIVE.pedinte.callback = function (r) {
+      if (r && r.access_token) {
+        DRIVE.token  = r.access_token;
+        DRIVE.expira = Date.now() + (Number(r.expires_in || 3600) * 1000);
+        return ok(DRIVE.token);
+      }
+      falhou(new Error('não autorizou o acesso'));
+    };
+    DRIVE.pedinte.error_callback = function () {
+      falhou(new Error('a janela da Google foi fechada'));
+    };
+    DRIVE.pedinte.requestAccessToken({ prompt: '' });
+  });
+}
+
+async function abrirDrive(botao) {
+  if (botao) { botao.disabled = true; }
+  try {
+    await Promise.all([
+      carregarScript('https://accounts.google.com/gsi/client'),
+      carregarScript('https://apis.google.com/js/api.js')
+    ]);
+
+    var token = await pedirTokenGoogle();
+    await new Promise(function (ok) { gapi.load('picker', { callback: ok }); });
+
+    var vista = new google.picker.DocsView(google.picker.ViewId.DOCS)
+      .setIncludeFolders(true)
+      .setSelectFolderEnabled(false);
+
+    new google.picker.PickerBuilder()
+      .setTitle('Escolha o que trazer para o Bag Security')
+      .setOAuthToken(token)
+      .setDeveloperKey(GOOGLE_CHAVE)
+      .setLocale('pt')
+      .addView(vista)
+      .enableFeature(google.picker.Feature.MULTISELECT_ENABLED)
+      .setCallback(function (d) {
+        if (d.action === google.picker.Action.PICKED) trazerDoDrive(d.docs || []);
+      })
+      .build()
+      .setVisible(true);
+
+  } catch (e) {
+    avisar(e.message, 'mau');
+  }
+  if (botao) { botao.disabled = false; }
+}
+
+async function trazerDoDrive(escolhidos) {
+  if (!escolhidos.length) return;
+
+  /* Quinze de cada vez é o que o servidor aceita, para o
+     pedido não ficar aberto minutos a fio. Acima disso,
+     parte-se em viagens. */
+  var lotes = [];
+  for (var i = 0; i < escolhidos.length; i += 15) lotes.push(escolhidos.slice(i, i + 15));
+
+  var entraram = 0, falharam = [];
+  avisar('A trazer ' + escolhidos.length + ' do Drive…', 'bom');
+
+  for (var k = 0; k < lotes.length; k++) {
+    try {
+      var r = await api('/drive-importar', {
+        token: DRIVE.token,
+        pasta: E.pasta || null,
+        ficheiros: lotes[k].map(function (d) { return { id: d.id, nome: d.name }; })
+      });
+      entraram += (r.entraram || []).length;
+      falharam = falharam.concat(r.falharam || []);
+    } catch (e) {
+      falharam.push({ nome: 'lote ' + (k + 1), porque: e.message });
+    }
+  }
+
+  await carregar();
+  await carregarConta();
+
+  if (entraram && !falharam.length) {
+    avisar(entraram === 1 ? 'Ficheiro trazido.' : (entraram + ' ficheiros trazidos.'), 'bom');
+  } else if (entraram) {
+    avisar(entraram + ' entraram, ' + falharam.length + ' não. ' +
+           (falharam[0] ? falharam[0].porque : ''), 'mau');
+  } else {
+    avisar(falharam[0] ? falharam[0].porque : 'Não consegui trazer nada.', 'mau');
+  }
+}
+
+
+/* ============================================================
    NOTIFICAÇÕES
 
    O pedido de permissão vive aqui, nos Recebidos, e não numa
@@ -1449,6 +1590,10 @@ function desenharAccoes() {
         '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>' +
         '</svg>Nova pasta</button>' +
       '<button class="btn so-grande" data-accao="novo-documento">Novo documento</button>' +
+      '<button class="btn so-grande" data-accao="drive">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ' +
+        'stroke-linejoin="round"><path d="M8 3l-6 10 3 5 6-10zM16 3H8l6 10h8zM9 18h10l3-5H12z"/>' +
+        '</svg>Google Drive</button>' +
       '<select class="btn pequeno" id="ordem" style="padding:7px 8px;max-width:135px">' +
         '<option value="recente">Mais recentes</option>' +
         '<option value="antigo">Mais antigos</option>' +
@@ -2251,6 +2396,8 @@ var ACCOES = {
      Carregar continua a ser o primeiro e é o único pintado,
      porque é o que se faz quase sempre. Custa um toque a mais;
      em troca, as outras duas passam a existir. */
+  'drive':         function (_, b) { abrirDrive(b); },
+
   'push-ligar':    function (_, b) { ligarPush(b); },
   'push-desligar': function ()     { desligarPush(); },
   'push-testar':   function (_, b) { testarPush(b); },
@@ -2273,11 +2420,14 @@ var ACCOES = {
           'Nova pasta', 'Para arrumar o que já tem') +
         linha('novo-documento', '', ICONES.documento,
           'Novo documento', 'Word, Excel ou PowerPoint') +
+        linha('drive', '',
+          '<path ' + TRACO + ' d="M8 3l-6 10 3 5 6-10zM16 3H8l6 10h8zM9 18h10l3-5H12z"/>',
+          'Trazer do Google Drive', 'Escolhe lá e aparece aqui') +
       '</div>');
 
-    ['escolher-ficheiros', 'nova-pasta', 'novo-documento'].forEach(function (id) {
+    ['escolher-ficheiros', 'nova-pasta', 'novo-documento', 'drive'].forEach(function (id) {
       var b = $('mais-' + id);
-      if (b) b.onclick = function () { fecharJanela(); ACCOES[id](); };
+      if (b) b.onclick = function () { fecharJanela(); ACCOES[id](null, b); };
     });
   },
 
