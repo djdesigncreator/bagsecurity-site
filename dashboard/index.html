@@ -390,6 +390,34 @@ main{padding:16px 16px calc(104px + var(--baixo));flex:1}
 .janela .corpo{padding:20px 22px}
 .janela .pes{padding:0 22px 20px;display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap}
 
+/* A folha do botão redondo. Linhas altas, porque é para o
+   polegar, e cada uma diz o que faz e para que serve — quem
+   abre isto a meio de uma rua não tem paciência para adivinhar
+   a diferença entre "novo" e "carregar". */
+.escolhas{padding:14px 16px calc(18px + var(--baixo));display:grid;gap:9px}
+.escolhas button{
+  display:flex;align-items:center;gap:14px;width:100%;text-align:left;
+  padding:13px 15px;border-radius:15px;border:1px solid var(--linha);
+  background:var(--branco);font:inherit;color:var(--tinta);cursor:pointer;
+  transition:transform .12s ease;
+}
+.escolhas button:active{transform:scale(.985)}
+.escolhas button:focus-visible{outline:2px solid var(--lima);outline-offset:2px}
+.escolhas button .q{
+  width:42px;height:42px;border-radius:12px;flex:none;
+  display:grid;place-items:center;background:var(--lima-suave);color:var(--verde);
+}
+.escolhas button .q svg{width:21px;height:21px}
+.escolhas button b{display:block;font-weight:600;font-size:15.5px}
+.escolhas button span{display:block;color:var(--suave);font-size:13px;margin-top:1px}
+.escolhas button.forte{background:var(--verde);border-color:var(--verde);color:#fff}
+.escolhas button.forte .q{background:rgba(255,255,255,.14);color:var(--lima)}
+.escolhas button.forte span{color:#CFE3D4}
+
+/* Só aparecem onde não há botão redondo. */
+.so-grande{display:none}
+@media (min-width:861px){.so-grande{display:inline-flex}}
+
 .campo{margin-bottom:15px}
 .campo label{display:block;font-size:13.5px;font-weight:600;color:var(--suave);margin-bottom:5px}
 .campo input,.campo select{
@@ -847,9 +875,9 @@ function desenharMenu() {
       '<svg viewBox="0 0 24 24">' + VISTAS[0].icone + '</svg>Ficheiros</button>' +
     '<button data-vista="media" class="' + (E.vista === 'media' ? 'activo' : '') + '">' +
       '<svg viewBox="0 0 24 24">' + VISTAS[1].icone + '</svg>Média</button>' +
-    '<button class="mais" data-accao="escolher-ficheiros" aria-label="Enviar ficheiros">' +
+    '<button class="mais" data-accao="mais" aria-label="Adicionar">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" ' +
-      'stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>' +
+      'stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>' +
     '<button data-vista="partilhados" class="' + (E.vista === 'partilhados' ? 'activo' : '') + '">' +
       '<svg viewBox="0 0 24 24">' + VISTAS[2].icone + '</svg>Links</button>' +
     '<button data-vista="lixeira" class="' + (E.vista === 'lixeira' ? 'activo' : '') + '">' +
@@ -1207,12 +1235,15 @@ function desenharAccoes() {
   b.className = 'accoes';
   if (E.vista === 'ficheiros') {
     b.innerHTML =
-      '<button class="btn" data-accao="nova-pasta">' +
+      /* Estes dois vivem no botão redondo quando o ecrã é
+         pequeno — repetidos aqui, só espremiam a linha e
+         empurravam a ordenação para fora do ecrã. */
+      '<button class="btn so-grande" data-accao="nova-pasta">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
         'stroke-linecap="round"><path d="M12 10v6M9 13h6"/>' +
         '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>' +
         '</svg>Nova pasta</button>' +
-      '<button class="btn" data-accao="novo-documento">Novo documento</button>' +
+      '<button class="btn so-grande" data-accao="novo-documento">Novo documento</button>' +
       '<select class="btn pequeno" id="ordem" style="padding:7px 8px;max-width:135px">' +
         '<option value="recente">Mais recentes</option>' +
         '<option value="antigo">Mais antigos</option>' +
@@ -1971,6 +2002,40 @@ var ACCOES = {
       sim: 'Sair' })) return;
     try { localStorage.removeItem(GUARDA); } catch (e) {}
     paraLogin();
+  },
+
+  /* O redondo do meio, no telemóvel. Antes abria logo o
+     escolhedor de ficheiros: rápido, mas escondia a pasta e o
+     documento, que ficavam só na barra de ecrã grande — ou
+     seja, invisíveis para quem só usa o telemóvel.
+
+     Carregar continua a ser o primeiro e é o único pintado,
+     porque é o que se faz quase sempre. Custa um toque a mais;
+     em troca, as outras duas passam a existir. */
+  'mais': function () {
+    function linha(id, classe, icone, titulo, abaixo) {
+      return '<button id="mais-' + id + '" class="' + classe + '">' +
+        '<span class="q"><svg viewBox="0 0 24 24">' + icone + '</svg></span>' +
+        '<span><b>' + titulo + '</b><span>' + abaixo + '</span></span></button>';
+    }
+    abrirJanela(
+      '<div class="cabeca"><h2>Adicionar</h2>' +
+        '<p>' + (E.pasta ? 'Fica na pasta onde está agora.' : 'Fica na raiz da sua conta.') +
+        '</p></div>' +
+      '<div class="escolhas">' +
+        linha('escolher-ficheiros', 'forte',
+          '<path ' + TRACO + ' d="M12 19V5M5 12l7-7 7 7"/>',
+          'Carregar ficheiros', 'Fotos, vídeos, música, documentos') +
+        linha('nova-pasta', '', ICONES.pasta,
+          'Nova pasta', 'Para arrumar o que já tem') +
+        linha('novo-documento', '', ICONES.documento,
+          'Novo documento', 'Word, Excel ou PowerPoint') +
+      '</div>');
+
+    ['escolher-ficheiros', 'nova-pasta', 'novo-documento'].forEach(function (id) {
+      var b = $('mais-' + id);
+      if (b) b.onclick = function () { fecharJanela(); ACCOES[id](); };
+    });
   },
 
   'nova-pasta': async function () {
