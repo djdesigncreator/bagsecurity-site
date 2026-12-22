@@ -468,6 +468,12 @@ main{padding:16px 16px calc(104px + var(--baixo));flex:1}
   background:var(--lima-suave);border:1px solid var(--lima);border-radius:11px;
   padding:13px;margin-bottom:14px;
 }
+.dt-linha{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.dt-linha>div{min-width:0}
+.dt-linha b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dt-linha .dica{font-size:12.5px;color:var(--suave)}
+.dt-linha .btn{flex:none;text-decoration:none}
+.dt-nota{font-size:13.5px;color:var(--suave);margin:14px 0 10px;line-height:1.5}
 .ligacao-feita .url{font-family:'JetBrains Mono',monospace;font-size:13px;
   word-break:break-all;color:var(--verde);margin-bottom:10px}
 
@@ -1709,6 +1715,11 @@ function desenharAccoes() {
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ' +
         'stroke-linejoin="round"><path d="M8 3l-6 10 3 5 6-10zM16 3H8l6 10h8zM9 18h10l3-5H12z"/>' +
         '</svg>Google Drive</button>' +
+      (E.caminho.length ? '' :
+        '<button class="btn" data-accao="descarregar-tudo">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+        'stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>' +
+        '</svg>Descarregar tudo</button>') +
       '<select class="btn pequeno" id="ordem" style="padding:7px 8px;max-width:135px">' +
         '<option value="recente">Mais recentes</option>' +
         '<option value="antigo">Mais antigos</option>' +
@@ -2558,6 +2569,73 @@ async function janelaPlanos() {
   }
 }
 
+/* Levar a conta inteira. O servidor divide em partes; aqui so se
+   mostram. O botao e uma ligacao verdadeira: quem descarrega e o
+   browser, com a barra dele, e continua mesmo que se feche isto. */
+async function janelaDescarregarTudo() {
+  var fechar = '<div class="pes"><button class="btn" data-accao="fechar-janela">Fechar</button></div>';
+  abrirJanela('<div class="cabeca"><h2>Descarregar tudo</h2></div>' +
+    '<div class="corpo"><div class="vazio" id="dt-espera">A juntar os seus ficheiros…</div></div>' + fechar);
+
+  var r;
+  try {
+    r = await api('/exportar', {});
+  } catch (e) {
+    if (!$('dt-espera')) return;
+    abrirJanela('<div class="cabeca"><h2>Descarregar tudo</h2></div>' +
+      '<div class="corpo"><div class="vazio">' + esc(e.message) + '</div></div>' + fechar);
+    return;
+  }
+  /* Fechou entretanto: nao se abre por cima do que esta a fazer. */
+  if (!$('dt-espera')) return;
+
+  function linha(titulo, abaixo, href) {
+    return '<div class="ligacao-feita dt-linha"><div><b>' + esc(titulo) + '</b>' +
+      '<span class="dica mono">' + esc(abaixo) + '</span></div>' +
+      '<a class="btn forte" target="_blank" rel="noopener" data-dt href="' + esc(href) +
+      '">Descarregar</a></div>';
+  }
+
+  var varias = r.partes.length > 1;
+  var corpo = r.partes.map(function (p) {
+    return linha(varias ? 'Parte ' + p.numero + ' de ' + r.partes.length : 'Todos os ficheiros',
+      p.ficheiros + (p.ficheiros === 1 ? ' ficheiro' : ' ficheiros') + ' · ' + p.tamanho,
+      CFG.API + p.caminho);
+  }).join('');
+
+  if (r.directos.length) {
+    corpo += '<p class="dt-nota">' + (r.directos.length === 1
+      ? 'Este é grande e descarrega-se à parte:' : 'Estes são grandes e descarregam-se um a um:') + '</p>' +
+      r.directos.map(function (f) { return linha(f.nome, f.tamanho, f.url); }).join('');
+  }
+  if (r.videos.length) {
+    corpo += '<p class="dt-nota"><b>' + (r.videos.length === 1
+      ? 'Um vídeo fica de fora.' : r.videos.length + ' vídeos ficam de fora.') +
+      '</b> Por agora os vídeos só se vêem na aplicação: ' +
+      r.videos.slice(0, 5).map(esc).join(', ') + (r.videos.length > 5 ? '…' : '') + '</p>';
+  }
+  if (!r.partes.length && !r.directos.length) {
+    corpo = '<div class="vazio">Ainda não há ficheiros para descarregar.</div>' + corpo;
+  }
+
+  abrirJanela('<div class="cabeca"><h2>Descarregar tudo</h2>' +
+    (r.partes.length ? '<p>' + (varias
+      ? 'Dividimos em partes para a rede aguentar. Descarregue uma de cada vez.'
+      : 'Vem num ficheiro ZIP, com as suas pastas.') + '</p>' : '') + '</div>' +
+    '<div class="corpo">' + corpo +
+    (r.partes.length || r.directos.length ? '<p class="dt-nota">Os botões servem durante ' +
+      (r.directos.length ? '20 minutos' : 'uma hora') +
+      '. Depois disso, abra esta janela outra vez.</p>' : '') +
+    '</div>' + fechar);
+
+  document.querySelectorAll('[data-dt]').forEach(function (a) {
+    a.addEventListener('click', function () {
+      a.classList.remove('forte');
+      a.textContent = 'Repetir';
+    });
+  });
+}
+
 function janelaPagar(planoId, nome, preco) {
   abrirJanela(
     '<div class="cabeca"><h2>Pagar ' + esc(nome) + '</h2>' +
@@ -2765,6 +2843,7 @@ var ACCOES = {
   'fechar-leitor': function () { $('leitor').classList.remove('mostra'); $('leitor').innerHTML = ''; },
   'limpar-escolha': function () { E.escolhidos = {}; desenhar(); },
   'planos': janelaPlanos,
+  'descarregar-tudo': janelaDescarregarTudo,
   'ir-recebidos': function () { irVista('recebidos'); },
 
   'sair': async function () {
