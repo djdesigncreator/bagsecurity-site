@@ -757,6 +757,8 @@ main{padding:16px 16px calc(104px + var(--baixo));flex:1}
 
 var CFG = {
   API:   'https://bagsecurity-proxy.onrender.com',
+  AUTH:  'https://ucykztlvxlfojgxajfet.supabase.co/auth/v1',
+  CHAVE: 'sb_publishable_oX1qRirEF0KiUp0uf8hTHA_ZB35TML6',
   LOGIN: '/login'
 };
 
@@ -787,25 +789,95 @@ function sessao() {
 }
 function paraLogin() { window.location.href = CFG.LOGIN; }
 
-async function api(rota, corpo) {
+/* De quem e esta sessao. Vem escrito no proprio token. */
+function quemSou() {
+  try {
+    var meio = sessao().access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(atob(meio)).sub || '';
+  } catch (e) { return ''; }
+}
+
+/* A sessao dura uma hora. Antes, passada essa hora, a pessoa
+   era posta fora — mesmo a meio de um envio. Agora renova-se.
+   Uma renovacao de cada vez: o codigo de renovar so serve uma
+   vez, e dois pedidos juntos estragavam-se um ao outro. */
+var aRenovar = null;
+function renovarSessao() {
+  if (!aRenovar) {
+    aRenovar = (async function () {
+      var s = sessao();
+      if (!s || !s.refresh_token) return false;
+      var r;
+      try {
+        r = await fetch(CFG.AUTH + '/token?grant_type=refresh_token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'apikey': CFG.CHAVE },
+          body: JSON.stringify({ refresh_token: s.refresh_token })
+        });
+      } catch (e) { throw erroDeRede(); }
+      if (r.status >= 500 || r.status === 429) throw erroDeRede();
+      if (!r.ok) {
+        /* Outro separador pode ter renovado primeiro. */
+        var agora = sessao();
+        return !!(agora && agora.access_token !== s.access_token);
+      }
+      var d = await r.json();
+      localStorage.setItem(GUARDA, JSON.stringify({
+        access_token: d.access_token, refresh_token: d.refresh_token,
+        expira: Date.now() + Number(d.expires_in || 3600) * 1000,
+        utilizador: d.user || s.utilizador || null
+      }));
+      return true;
+    })().finally(function () { aRenovar = null; });
+  }
+  return aRenovar;
+}
+
+/* Marcado a parte, porque e o unico erro que vale a pena
+   repetir: os outros dao sempre a mesma resposta. */
+function erroDeRede(texto) {
+  var e = new Error(texto || 'a ligação caiu');
+  e.rede = true;
+  return e;
+}
+
+function sairPorSessao() {
+  try { localStorage.removeItem(GUARDA); } catch (e) {}
+  paraLogin();
+  return new Error('sessao expirada');
+}
+
+async function api(rota, corpo, repetido) {
   var s = sessao();
   if (!s || !s.access_token) { paraLogin(); throw new Error('sem sessao'); }
 
-  var resposta = await fetch(CFG.API + rota, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.access_token },
-    body: JSON.stringify(corpo || {})
-  });
+  var resposta;
+  try {
+    resposta = await fetch(CFG.API + rota, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.access_token },
+      body: JSON.stringify(corpo || {})
+    });
+  } catch (e) { throw erroDeRede('sem ligação ao servidor'); }
 
+  /* Uma resposta boa que nao se le veio cortada pelo caminho.
+     Tomada por vazia, seguia-se em frente com dados em falta. */
   var dados = {};
-  try { dados = await resposta.json(); } catch (e) {}
+  try { dados = await resposta.json(); }
+  catch (e) { if (resposta.ok) throw erroDeRede('a resposta chegou incompleta'); }
 
   if (resposta.status === 401) {
-    try { localStorage.removeItem(GUARDA); } catch (e) {}
-    paraLogin();
-    throw new Error('sessao expirada');
+    if (!repetido && await renovarSessao()) return api(rota, corpo, true);
+    throw sairPorSessao();
   }
-  if (!resposta.ok) throw new Error(dados.erro || ('erro ' + resposta.status));
+  if (!resposta.ok) {
+    var erro = new Error(dados.erro || ('erro ' + resposta.status));
+    erro.estado = resposta.status;
+    /* 502 a 504 sao do alojamento: o servidor a acordar ou a
+       ser actualizado. Passa. */
+    erro.rede = resposta.status >= 502 && resposta.status <= 504;
+    throw erro;
+  }
   return dados;
 }
 
@@ -1668,6 +1740,7 @@ function porEnviar(ficheiro) {
   return {
     id: 'u' + Date.now() + Math.random().toString(36).slice(2, 7),
     nome: ficheiro.name, bytes: ficheiro.size, ficheiro: ficheiro,
+    tipo: ficheiro.type || 'application/octet-stream',
     pasta: E.pasta, feito: 0, estado: 'à espera', erro: '',
     /* Guardados para poder repetir e para poder cancelar. O
        objecto do ficheiro fica em memoria, por isso repetir nao
@@ -1680,7 +1753,7 @@ function porEnviar(ficheiro) {
    subir devagar sem explicacao. Numa ligacao fraca e a
    diferenca entre esperar e desistir. */
 function ritmo(u) {
-  if (!u.velocidade || u.feito >= u.bytes) return '';
+  if (!u.velocidade || u.feito >= u.bytes || u.aEsperar) return '';
   var faltam = (u.bytes - u.feito) / u.velocidade;
   var tempo = faltam < 60
     ? Math.max(1, Math.round(faltam)) + ' s'
@@ -1694,7 +1767,7 @@ function desenharFila() {
   f.classList.add('mostra');
 
   var porFazer = E.fila.filter(function (x) {
-    return x.estado !== 'pronto' && x.estado !== 'falhou';
+    return x.estado !== 'pronto' && x.estado !== 'falhou' && x.estado !== 'cancelado';
   }).length;
   var parados = E.fila.filter(function (x) {
     return x.estado === 'falhou' || x.estado === 'cancelado';
@@ -1704,7 +1777,7 @@ function desenharFila() {
      omissao: terminaram, mas nao chegaram la. */
   $('fila-titulo').textContent =
     porFazer ? ('A enviar ' + porFazer)
-    : parados ? (parados + (parados > 1 ? ' não foram' : ' não foi'))
+    : parados ? (parados + ' por acabar')
     : 'Envios terminados';
 
   var falhados = E.fila.filter(function (x) {
@@ -1720,13 +1793,15 @@ function desenharFila() {
        pessoa esta a olhar quando percebe que correu mal. */
     var botao = '';
     if (parado) {
-      botao = '<button class="mini" data-repetir="' + esc(u.id) + '">Tentar outra vez</button>';
-    } else if (aCorrer && u.xhr) {
+      botao = '<button class="mini" data-repetir="' + esc(u.id) + '">' +
+        (u.feito || u.envio || u.tus ? 'Continuar' : 'Tentar outra vez') + '</button> ' +
+        '<button class="mini" data-tirar="' + esc(u.id) + '">Tirar da lista</button>';
+    } else if (aCorrer && u.estado !== 'à espera') {
       botao = '<button class="mini" data-cancelar="' + esc(u.id) + '">Cancelar</button>';
     }
 
     var direita = u.estado === 'pronto' ? bytes(u.bytes)
-                : (aCorrer ? (ritmo(u) || (p + '%')) : '');
+                : (aCorrer ? (ritmo(u) || (p + '%')) : (u.feito ? p + '%' : ''));
 
     return '<div class="linha ' + (u.estado === 'falhou' ? 'falhou' : '') + '">' +
       '<div class="nome">' + esc(u.nome) + '</div>' +
@@ -1748,7 +1823,8 @@ function desenharFila() {
 function guardarFila() {
   try {
     var porFazer = E.fila.filter(function (u) {
-      return u.estado !== 'pronto' && u.estado !== 'falhou';
+      return u.estado !== 'pronto' && u.estado !== 'falhou' &&
+             u.estado !== 'cancelado' && !u.guardado;
     }).map(function (u) { return { nome: u.nome, bytes: u.bytes }; });
     if (porFazer.length) localStorage.setItem(FILA_GUARDADA, JSON.stringify(porFazer));
     else localStorage.removeItem(FILA_GUARDADA);
@@ -1795,7 +1871,7 @@ async function enviarTodos(lista) {
   }
 
   for (var i = 0; i < lista.length; i++) E.fila.push(porEnviar(lista[i]));
-  desenharFila();
+  desenharFila(); guardarFila();
   tratarDaFila();
 }
 
@@ -1814,12 +1890,16 @@ async function tratarDaFila() {
     u.erro = '';
     try {
       await enviarUm(u);
-      u.estado = 'pronto'; u.feito = u.bytes;
+      u.estado = 'pronto'; u.feito = u.bytes; u.ficheiro = null;
+      esquecerEnvio(u);
     } catch (e) {
-      if (e && e.cancelado) { u.estado = 'cancelado'; u.erro = ''; u.feito = 0; }
-      else { u.estado = 'falhou'; u.erro = e.message; }
+      if (e && e.cancelado) { largarEnvio(u); u.estado = 'cancelado'; u.erro = ''; }
+      else {
+        u.estado = 'falhou'; u.erro = e.message; u.porRede = !!e.rede;
+        if (!u.envio && !u.tus) u.feito = 0;
+      }
     }
-    u.xhr = null;
+    u.xhr = null; u.aEsperar = false;
     desenharFila(); guardarFila();
   }
   E.aEnviar = false;
@@ -1833,142 +1913,406 @@ async function tratarDaFila() {
   else if (maus) avisar(maus + ' não ' + (maus > 1 ? 'foram' : 'foi') + '. Pode tentar outra vez.', 'mau');
 }
 
+/* Volta a pôr na fila sem deitar fora o que já subiu. */
+function porAEspera(u) {
+  u.estado = 'à espera'; u.erro = ''; u.velocidade = 0; u.porRede = false;
+  if (!u.envio && !u.tus) u.feito = 0;
+}
+
+function seCancelado(u) {
+  if (!u.cancelado) return;
+  var e = new Error('cancelado'); e.cancelado = true; throw e;
+}
+
+/* Espera um tempo, ou menos se a rede voltar ou a pessoa
+   cancelar. */
+function esperar(u, ms) {
+  return new Promise(function (ok) {
+    function acabar() {
+      clearTimeout(relogio);
+      window.removeEventListener('online', acabar);
+      u.acordar = null; ok();
+    }
+    var relogio = setTimeout(acabar, ms);
+    window.addEventListener('online', acabar);
+    u.acordar = acabar;
+  });
+}
+
+/* Repete enquanto a culpa for da rede. Sem rede nenhuma, espera
+   o tempo que for preciso. Com rede mas sem resposta, tenta oito
+   vezes, cada vez mais espaçadas, e então para — o que já subiu
+   fica guardado para continuar. */
+async function insistir(u, fazer) {
+  var falhas = 0;
+  for (;;) {
+    seCancelado(u);
+    try { return await fazer(); }
+    catch (e) {
+      seCancelado(u);
+      if (!e.rede) throw e;
+      var antes = u.estado, semRede = navigator.onLine === false;
+      if (!semRede && ++falhas > 8) throw e;
+      u.estado = semRede ? 'sem rede — continua sozinho quando voltar' : 'a ligação falhou — a tentar de novo';
+      u.aEsperar = true; desenharFila();
+      await esperar(u, semRede ? 15000 : Math.min(30000, 1000 * Math.pow(2, falhas)));
+      u.estado = antes; u.aEsperar = false; desenharFila();
+    }
+  }
+}
+
 async function enviarUm(u) {
-  u.estado = 'a autorizar'; desenharFila();
+  u.inicio = Date.now(); u.partida = u.feito;
 
-  var aut = await api('/token', { nome: u.nome, bytes: u.bytes, pasta: u.pasta });
+  /* Um envio parado mais de três dias já foi limpo no servidor:
+     recomeça-se, uma vez. */
+  for (var volta = 0; ; volta++) {
+    try { return await enviarDesdeOndeFicou(u); }
+    catch (e) {
+      if (e.estado !== 410 || volta) throw e;
+      u.envio = null; u.recibo = null; u.quando = null; u.feito = 0; u.partida = 0;
+    }
+  }
+}
 
-  if (aut.destino === 'stream') {
+async function enviarDesdeOndeFicou(u) {
+  if (!u.envio && !u.tus) {
+    u.estado = 'a autorizar'; desenharFila();
+    var aut = await insistir(u, function () {
+      return api('/token', { nome: u.nome, bytes: u.bytes, pasta: u.pasta });
+    });
+
+    if (aut.destino === 'stream') {
+      u.tus = aut.tus; u.video = aut.video; u.ficha = aut.ficha; u.destinoTus = null;
+    } else if (aut.envio) {
+      u.envio = aut.envio; u.pedaco = aut.pedaco; u.caminho = aut.caminho; u.recibo = null;
+    } else {
+      /* Cabe num pedaço: vai de uma vez, e se cair repete-se. */
+      u.estado = 'a enviar';
+      var subiu = await insistir(u, function () {
+        return enviarBytes(u, (aut.enviarPara || (CFG.API + '/upload')) +
+          '?caminho=' + encodeURIComponent(aut.caminho) +
+          '&mime=' + encodeURIComponent(u.tipo), u.ficheiro, 0);
+      });
+      u.estado = 'a guardar'; desenharFila();
+      await insistir(u, function () {
+        return api('/create', { nome: u.nome, bytes: subiu.bytes, recibo: subiu.recibo,
+          destino: 'storage', caminho: aut.caminho, mime: u.tipo, pasta: u.pasta });
+      });
+      return;
+    }
+    guardarEnvio(u);
+  }
+
+  if (u.tus) {
     u.estado = 'a enviar o vídeo';
-    await enviarPorTus(u, aut.tus);
-    await api('/create', {
-      nome: u.nome, bytes: u.bytes, destino: 'stream', video: aut.video,
-      mime: u.ficheiro.type, pasta: u.pasta
+    await enviarPorTus(u);
+    await insistir(u, function () {
+      return api('/create', { nome: u.nome, bytes: u.bytes, destino: 'stream',
+        video: u.video, mime: u.tipo, pasta: u.pasta });
     });
     return;
   }
 
-  u.estado = 'a enviar';
-  var subiu = await enviarBytes(u, aut.enviarPara || (CFG.API + '/upload'), aut.caminho);
-  await api('/create', {
-    nome: u.nome, bytes: subiu.bytes, recibo: subiu.recibo,
-    destino: 'storage', caminho: aut.caminho,
-    mime: u.ficheiro.type, pasta: u.pasta
+  if (!u.recibo) {
+    try { await enviarEmPedacos(u); }
+    catch (e) {
+      if (e.estado !== 500) throw e;
+      /* Os pedaços é que estão avariados, não a rede. Vai de
+         uma vez, pelo caminho antigo: sem retoma, mas vai. */
+      var caminho = u.caminho;
+      largarEnvio(u);
+      u.partida = 0; u.inicio = Date.now(); u.estado = 'a enviar'; desenharFila();
+      u.recibo = await enviarBytes(u, CFG.API + '/upload?caminho=' + encodeURIComponent(caminho) +
+        '&mime=' + encodeURIComponent(u.tipo), u.ficheiro, 0);
+      u.caminho = caminho;
+    }
+  }
+  u.estado = 'a guardar'; desenharFila();
+  await insistir(u, function () {
+    return api('/create', { nome: u.nome, bytes: u.recibo.bytes, recibo: u.recibo.recibo,
+      destino: 'storage', caminho: u.caminho, envio: u.envio, mime: u.tipo, pasta: u.pasta });
   });
+}
+
+/* Pergunta ao servidor que pedaços já tem, manda os que faltam,
+   e pede para juntar. Perder a rede custa, no pior caso, o
+   pedaço que ia a meio. */
+async function enviarEmPedacos(u) {
+  for (var volta = 0; ; volta++) {
+    u.estado = 'a ver onde ficou'; desenharFila();
+    var est = await insistir(u, function () { return api('/upload-estado', { envio: u.envio }); });
+    var tem = {};
+    est.tem.forEach(function (n) { tem[n] = true; });
+
+    var tamanho = function (n) { return Math.min(u.pedaco, u.bytes - n * u.pedaco); };
+    var feito = est.tem.reduce(function (s, n) { return s + tamanho(n); }, 0);
+    u.feito = feito; u.partida = feito; u.inicio = Date.now(); u.velocidade = 0;
+    u.estado = 'a enviar'; desenharFila();
+
+    for (var n = 0; n < est.quantos; n++) {
+      if (tem[n]) continue;
+      await insistir(u, (function (qual) {
+        return function () {
+          return enviarBytes(u, CFG.API + '/upload-parte?envio=' + encodeURIComponent(u.envio) +
+            '&n=' + qual, u.ficheiro.slice(qual * u.pedaco, qual * u.pedaco + tamanho(qual)), feito);
+        };
+      })(n));
+      feito += tamanho(n);
+      u.feito = feito; desenharFila();
+    }
+
+    u.estado = 'a juntar'; desenharFila();
+    try {
+      u.recibo = await insistir(u, function () {
+        return api('/upload-juntar', { envio: u.envio, caminho: u.caminho, mime: u.tipo });
+      });
+      return;
+    } catch (e) {
+      /* 409: afinal falta algum. Volta a perguntar. */
+      if (e.estado !== 409 || volta >= 2) throw e;
+    }
+  }
 }
 
 /* XMLHttpRequest em vez de fetch: só ele diz quantos bytes já
    saíram, e sem isso a barra não teria o que mostrar. */
-function enviarBytes(u, para, caminho) {
+function enviarBytes(u, para, conteudo, base, repetido) {
   return new Promise(function (resolve, reject) {
     var s = sessao();
+    if (!s) return reject(sairPorSessao());
     var x = new XMLHttpRequest();
     u.xhr = x;
-    u.inicio = Date.now();
-    x.open('POST', para + '?caminho=' + encodeURIComponent(caminho) +
-      '&mime=' + encodeURIComponent(u.ficheiro.type || 'application/octet-stream'));
+    x.open('POST', para);
     x.setRequestHeader('Authorization', 'Bearer ' + s.access_token);
 
+    /* Uma ligação que morre sem avisar deixava o envio parado
+       para sempre. Um minuto sem sair um byte, e desiste-se
+       desta tentativa. */
+    var vigia, parado = false;
+    function mexeu() {
+      clearTimeout(vigia);
+      vigia = setTimeout(function () { parado = true; x.abort(); }, 60000);
+    }
+    mexeu();
+
     x.upload.onprogress = function (e) {
+      mexeu();
       if (!e.lengthComputable) return;
-      u.feito = e.loaded;
+      u.feito = Math.min(u.bytes, base + e.loaded);
       var decorrido = (Date.now() - u.inicio) / 1000;
-      if (decorrido > 0.5) u.velocidade = e.loaded / decorrido;
+      if (decorrido > 0.5) u.velocidade = Math.max(0, u.feito - (u.partida || 0)) / decorrido;
       desenharFila();
     };
+    x.onloadend = function () { clearTimeout(vigia); };
     x.onload = function () {
-      if (x.status >= 200 && x.status < 300) {
-        /* O servidor devolve os bytes que CONTOU ao ve-los
-           passar, e um recibo assinado desse numero. E com
-           esses que o ficheiro e registado — nao com o que o
-           browser julga que mandou. */
-        var r = {};
-        try { r = JSON.parse(x.responseText); } catch (e) {}
-        return resolve({ bytes: r.bytes, recibo: r.recibo });
+      var r = {};
+      try { r = JSON.parse(x.responseText); } catch (e) {}
+      if (x.status >= 200 && x.status < 300) return resolve(r);
+
+      if (x.status === 401) {
+        return renovarSessao().then(function (deu) {
+          if (!deu || repetido) throw sairPorSessao();
+          return enviarBytes(u, para, conteudo, base, true);
+        }).then(resolve, reject);
       }
-      var m = '';
-      try { m = JSON.parse(x.responseText).erro; } catch (e) {}
-      reject(new Error(m || ('o servidor recusou (' + x.status + ')')));
-    };
-    x.onerror = function () { reject(new Error('a ligação caiu')); };
-    x.ontimeout = function () { reject(new Error('demorou de mais')); };
-    x.onabort = function () {
-      var e = new Error('cancelado');
-      e.cancelado = true;
+      if (x.status >= 502 && x.status <= 504) return reject(erroDeRede('o servidor não respondeu'));
+      var e = new Error(r.erro || ('o servidor recusou (' + x.status + ')'));
+      e.estado = x.status;
       reject(e);
     };
-    x.send(u.ficheiro);
+    x.onerror = function () { reject(erroDeRede()); };
+    x.onabort = function () {
+      if (parado && !u.cancelado) return reject(erroDeRede('a ligação parou'));
+      var e = new Error('cancelado'); e.cancelado = true;
+      reject(e);
+    };
+    x.send(conteudo);
   });
 }
 
 /* TUS, em pedaços de 8 MB. Se a ligação cair, pergunta ao
    servidor onde ficou e continua daí — é para isto que ele
    serve. */
-async function enviarPorTus(u, tus) {
+async function enviarPorTus(u) {
   var PEDACO = 8 * 1024 * 1024;
-
+  var tus = u.tus;
   var cabecalhos = {
+    'Tus-Resumable': '1.0.0',
     'AuthorizationSignature': tus.AuthorizationSignature,
     'AuthorizationExpire':    String(tus.AuthorizationExpire),
     'VideoId':                tus.VideoId,
     'LibraryId':              String(tus.LibraryId)
   };
 
-  var criar = await fetch(tus.endpoint, {
-    method: 'POST',
-    headers: Object.assign({
-      'Tus-Resumable': '1.0.0',
-      'Upload-Length': String(u.bytes),
-      'Upload-Metadata': 'filetype ' + btoa(u.ficheiro.type || 'video/mp4')
-    }, cabecalhos)
-  });
-  if (!criar.ok && criar.status !== 201) {
-    throw new Error('o Bunny recusou começar o vídeo (' + criar.status + ')');
+  async function pedir(metodo, extra, corpo, oque) {
+    var travao = new AbortController();
+    u.xhr = travao;
+    var r;
+    try {
+      r = await fetch(metodo === 'POST' ? tus.endpoint : u.destinoTus, {
+        method: metodo, headers: Object.assign({}, cabecalhos, extra), body: corpo,
+        signal: travao.signal
+      });
+    } catch (e) { throw erroDeRede(); }
+    if (r.ok) return r;
+    if (r.status >= 500 || r.status === 429 || r.status === 423) throw erroDeRede('o vídeo parou (' + r.status + ')');
+    var e2 = new Error(oque + ' (' + r.status + ')'); e2.estado = r.status; throw e2;
   }
-  var destino = criar.headers.get('Location') || (tus.endpoint + '/' + tus.VideoId);
-  if (destino.indexOf('http') !== 0) {
-    destino = tus.endpoint.replace(/\/tusupload$/, '') + destino;
+
+  async function onde() {
+    var r = await insistir(u, function () { return pedir('HEAD', {}, undefined, 'o vídeo perdeu-se — tire da lista e envie outra vez'); });
+    return Number(r.headers.get('Upload-Offset')) || 0;
   }
 
   var posicao = 0;
-  var tentativas = 0;
+  if (u.destinoTus) {
+    posicao = await onde();
+  } else {
+    var criar = await insistir(u, function () {
+      return pedir('POST', {
+        'Upload-Length': String(u.bytes),
+        'Upload-Metadata': 'filetype ' + btoa(u.tipo || 'video/mp4')
+      }, undefined, 'o vídeo foi recusado');
+    });
+    var destino = criar.headers.get('Location') || (tus.endpoint + '/' + tus.VideoId);
+    u.destinoTus = new URL(destino, tus.endpoint).href;
+    guardarEnvio(u);
+  }
+  u.feito = posicao; u.partida = posicao; u.inicio = Date.now(); desenharFila();
 
+  var seguidas = 0;
   while (posicao < u.bytes) {
     var fim = Math.min(posicao + PEDACO, u.bytes);
     try {
-      var r = await fetch(destino, {
-        method: 'PATCH',
-        headers: Object.assign({
-          'Tus-Resumable': '1.0.0',
-          'Upload-Offset': String(posicao),
-          'Content-Type': 'application/offset+octet-stream'
-        }, cabecalhos),
-        body: u.ficheiro.slice(posicao, fim)
-      });
-      if (!r.ok) throw new Error('pedaço recusado (' + r.status + ')');
-
+      var r = await pedir('PATCH', {
+        'Upload-Offset': String(posicao),
+        'Content-Type': 'application/offset+octet-stream'
+      }, u.ficheiro.slice(posicao, fim), 'pedaço recusado');
       posicao = Number(r.headers.get('Upload-Offset') || fim);
-      u.feito = posicao; desenharFila();
-      tentativas = 0;
-
+      seguidas = 0;
+      var decorrido = (Date.now() - u.inicio) / 1000;
+      if (decorrido > 0.5) u.velocidade = (posicao - u.partida) / decorrido;
     } catch (e) {
-      tentativas++;
-      if (tentativas > 3) throw new Error('o vídeo não subiu: ' + e.message);
-
-      u.estado = 'a retomar (' + tentativas + ')'; desenharFila();
-      await new Promise(function (r2) { setTimeout(r2, 1500 * tentativas); });
-
-      /* Perguntar ao servidor onde ficou, em vez de adivinhar. */
-      try {
-        var cabeca = await fetch(destino, {
-          method: 'HEAD', headers: Object.assign({ 'Tus-Resumable': '1.0.0' }, cabecalhos)
-        });
-        var onde = Number(cabeca.headers.get('Upload-Offset'));
-        if (!isNaN(onde)) { posicao = onde; u.feito = onde; }
-      } catch (e2) { /* tenta na mesma a partir de onde estava */ }
-      u.estado = 'a enviar o vídeo';
+      seCancelado(u);
+      if (!e.rede && e.estado !== 409) throw e;
+      if (navigator.onLine !== false && ++seguidas > 8) throw erroDeRede(e.message);
+      u.aEsperar = true; u.estado = 'a ligação falhou — a tentar de novo'; desenharFila();
+      await esperar(u, Math.min(30000, 1000 * Math.pow(2, seguidas)));
+      u.aEsperar = false; u.estado = 'a enviar o vídeo';
+      posicao = await onde();
     }
+    u.feito = posicao; desenharFila();
   }
+}
+
+/* ============================================================
+   ENVIOS QUE SOBREVIVEM A FECHAR A PÁGINA
+
+   O browser guarda o ficheiro numa base de dados própria
+   (IndexedDB), no aparelho, enquanto o envio não termina. Ao
+   voltar, aparece na lista com o que já foi, e basta tocar em
+   Continuar. Não arranca sozinho: quem abre a aplicação pode
+   estar nos dados do telemóvel e ter vindo só ver uma coisa.
+
+   Nada disto pode parar um envio. Se o browser não deixar
+   guardar — navegação privada, telemóvel cheio — segue-se como
+   dantes, sem esta rede de segurança.
+   ============================================================ */
+
+var ENVIO_DIAS = 3;
+var ENVIO_MAXIMO = 1024 * 1024 * 1024;
+
+function abrirBase() {
+  return new Promise(function (ok, mau) {
+    var p = indexedDB.open('bs_envios', 1);
+    p.onupgradeneeded = function () { p.result.createObjectStore('envios', { keyPath: 'id' }); };
+    p.onsuccess = function () { ok(p.result); };
+    p.onerror = function () { mau(p.error); };
+  });
+}
+
+async function naBase(modo, fazer) {
+  var base = await abrirBase();
+  try {
+    return await new Promise(function (ok, mau) {
+      var tx = base.transaction('envios', modo);
+      var pedido = fazer(tx.objectStore('envios'));
+      tx.oncomplete = function () { ok(pedido && pedido.result); };
+      tx.onerror = tx.onabort = function () { mau(tx.error); };
+    });
+  } finally { base.close(); }
+}
+
+async function guardarEnvio(u) {
+  try {
+    if (u.bytes > ENVIO_MAXIMO || !u.ficheiro) return;
+    if (!u.guardado && navigator.storage && navigator.storage.estimate) {
+      var e = await navigator.storage.estimate();
+      if (e.quota && e.quota - (e.usage || 0) < u.bytes * 1.2) return;
+    }
+    await naBase('readwrite', function (s) {
+      return s.put({
+        id: u.id, dono: quemSou(), quando: u.quando || (u.quando = Date.now()),
+        nome: u.nome, bytes: u.bytes, tipo: u.tipo, pasta: u.pasta, ficheiro: u.ficheiro,
+        envio: u.envio, pedaco: u.pedaco, caminho: u.caminho,
+        tus: u.tus, video: u.video, ficha: u.ficha, destinoTus: u.destinoTus
+      });
+    });
+    u.guardado = true;
+    /* Pode ter acabado, ou sido cancelado, enquanto se copiava. */
+    if (u.estado === 'pronto' || u.estado === 'cancelado') return esquecerEnvio(u);
+    guardarFila();
+  } catch (e) { /* segue sem guardar */ }
+}
+
+function esquecerEnvio(u) {
+  u.guardado = false;
+  return naBase('readwrite', function (s) { return s.delete(u.id); }).catch(function () {});
+}
+
+function limparEnvios() {
+  return naBase('readwrite', function (s) { return s.clear(); }).catch(function () {});
+}
+
+/* Desistir de vez: apaga cá e lá. */
+function largarEnvio(u) {
+  if (u.envio) api('/upload-largar', { envio: u.envio }).catch(function () {});
+  if (u.video) api('/upload-largar', { video: u.video, ficha: u.ficha }).catch(function () {});
+  u.envio = u.tus = u.video = u.ficha = u.destinoTus = u.recibo = null;
+  u.feito = 0;
+  esquecerEnvio(u);
+}
+
+async function reporEnvios() {
+  try {
+    var todos = await naBase('readonly', function (s) { return s.getAll(); });
+    var eu = quemSou();
+    var voltaram = [];
+    todos.forEach(function (g) {
+      if (Date.now() - g.quando > ENVIO_DIAS * 864e5) return esquecerEnvio(g);
+      if (g.dono !== eu || !g.ficheiro) return;
+      if (E.fila.some(function (u) { return u.id === g.id; })) return;
+      var u = Object.assign(porEnviar(g.ficheiro), g, {
+        estado: 'cancelado', erro: 'ficou a meio', guardado: true });
+      E.fila.push(u); voltaram.push(u);
+    });
+    if (!voltaram.length) return;
+    desenharFila();
+
+    for (var i = 0; i < voltaram.length; i++) {
+      var u = voltaram[i];
+      if (!u.envio) continue;
+      try {
+        var est = await api('/upload-estado', { envio: u.envio });
+        if (u.estado !== 'cancelado') continue;
+        u.feito = est.tem.reduce(function (s, n) {
+          return s + Math.min(u.pedaco, u.bytes - n * u.pedaco);
+        }, 0);
+        desenharFila();
+      } catch (e) { /* a percentagem fica para depois */ }
+    }
+  } catch (e) { /* sem base de dados, não há nada a repor */ }
 }
 
 /* ============================================================
@@ -2412,7 +2756,7 @@ var ACCOES = {
   'repetir-falhados': function () {
     E.fila.forEach(function (u) {
       if (u.estado === 'falhou' || u.estado === 'cancelado') {
-        u.estado = 'à espera'; u.feito = 0; u.erro = ''; u.velocidade = 0;
+        porAEspera(u);
       }
     });
     desenharFila();
@@ -2427,7 +2771,9 @@ var ACCOES = {
     if (!await confirmar({ titulo: 'Sair da conta?',
       texto: 'Os seus ficheiros ficam onde estão. Volta a entrar quando quiser.',
       sim: 'Sair' })) return;
-    try { localStorage.removeItem(GUARDA); } catch (e) {}
+    /* O telemovel pode ser partilhado: nada fica ca guardado. */
+    await limparEnvios();
+    try { localStorage.removeItem(GUARDA); localStorage.removeItem(FILA_GUARDADA); } catch (e) {}
     paraLogin();
   },
 
@@ -2666,16 +3012,25 @@ document.addEventListener('click', function (ev) {
   }
   if ((alvo = ev.target.closest('[data-repetir]'))) {
     var ur = E.fila.filter(function (x) { return x.id === alvo.getAttribute('data-repetir'); })[0];
-    if (ur) {
-      ur.estado = 'à espera'; ur.feito = 0; ur.erro = ''; ur.velocidade = 0;
-      desenharFila();
-      tratarDaFila();
+    if (ur) { porAEspera(ur); desenharFila(); tratarDaFila(); }
+    return;
+  }
+  if ((alvo = ev.target.closest('[data-tirar]'))) {
+    var ut = E.fila.filter(function (x) { return x.id === alvo.getAttribute('data-tirar'); })[0];
+    if (ut) {
+      largarEnvio(ut);
+      E.fila = E.fila.filter(function (x) { return x !== ut; });
+      desenharFila(); guardarFila();
     }
     return;
   }
   if ((alvo = ev.target.closest('[data-cancelar]'))) {
     var uc = E.fila.filter(function (x) { return x.id === alvo.getAttribute('data-cancelar'); })[0];
-    if (uc && uc.xhr) { uc.cancelado = true; uc.xhr.abort(); }
+    if (uc) {
+      uc.cancelado = true;
+      if (uc.xhr) uc.xhr.abort();
+      if (uc.acordar) uc.acordar();
+    }
     return;
   }
 
@@ -2813,18 +3168,18 @@ window.addEventListener('resize', function () { if (E.ficheiros) desenhar(); });
 
 /* A ligação volta.
 
-   Deliberadamente NÃO recomeça sozinho. Reenviar um vídeo de
-   180 MB sem perguntar pode custar dinheiro a quem está com
-   dados do telemóvel — e a rede em Moçambique vai e vem várias
-   vezes ao dia. Avisa, e a pessoa decide. O botão já está na
-   lista, à espera. */
+   O que parou por causa da rede continua sozinho. Antes
+   pedia-se autorização, porque recomeçar era reenviar tudo e
+   gastar os dados outra vez. Agora só vai o que falta — que ia
+   ter de ir de qualquer maneira. */
 window.addEventListener('online', function () {
-  var parados = E.fila.filter(function (u) {
-    return u.estado === 'falhou' || u.estado === 'cancelado';
-  }).length;
-  if (parados) {
-    avisar('A ligação voltou — pode tentar outra vez ' +
-           (parados > 1 ? ('os ' + parados + ' que faltam') : 'o que faltou') + '.');
+  var voltam = E.fila.filter(function (u) {
+    return u.estado === 'falhou' && u.porRede;
+  });
+  voltam.forEach(porAEspera);
+  if (voltam.length) {
+    avisar('A ligação voltou — a continuar o envio.', 'bom');
+    desenharFila(); tratarDaFila();
   }
 });
 
@@ -2861,6 +3216,7 @@ if ('serviceWorker' in navigator) {
 (async function () {
   if (!sessao()) return paraLogin();
   avisarInterrompidos();
+  reporEnvios();
 
   try {
     await carregarConta();
